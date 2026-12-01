@@ -228,10 +228,12 @@ async function correrEspacio(esp, ruta, datos, nombre, alEstado, entrada = null)
   const { Client } = await import(GRADIO);
   let app;
   const hf = localStorage.getItem("placard-hfClave"); // cuenta gratis de Hugging Face: más cupo diario de GPU
-  try { app = await Client.connect(esp, hf ? { hf_token: hf } : undefined); } catch (e) { throw new Error(traducirFalla(String(e?.message || e))); }
+  try { app = await Client.connect(esp, hf ? { hf_token: hf, token: hf } : undefined); } catch (e) { throw new Error(traducirFalla(String(e?.message || e))); }
   const job = app.submit(ruta, datos);
-  let ultimo = "";
+  let ultimo = "", rastro = [];
   for await (const ev of job) {
+    // Guardo un resumen de lo que va respondiendo, para saber por qué falló si no llega imagen
+    rastro.push([ev.type, ev.stage, ev.success === false ? "fail" : "", ev.code || "", (ev.message || ev.log || "").slice(0, 80)].filter(Boolean).join(":"));
     if (ev.type === "log" && ev.log) ultimo = ev.log;
     if (ev.type === "status") {
       if (ev.message) ultimo = ev.message;
@@ -253,7 +255,7 @@ async function correrEspacio(esp, ruta, datos, nombre, alEstado, entrada = null)
       return mejor.b;
     }
   }
-  throw new Error(ultimo ? traducirFalla(ultimo) : "terminó sin devolver imagen (seguramente se agotó el cupo gratis de hoy)");
+  throw new Error((ultimo ? traducirFalla(ultimo) : "terminó sin devolver imagen") + ` [${rastro.slice(-4).join(" | ") || "sin respuesta"}]`);
 }
 // Pasa a castellano los errores típicos de Hugging Face
 function traducirFalla(m) {
@@ -262,15 +264,23 @@ function traducirFalla(m) {
   return m;
 }
 async function huella(blob) {
-  const im = await createImageBitmap(blob), c = document.createElement("canvas"); c.width = c.height = 24;
-  const x = c.getContext("2d"); x.drawImage(im, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data, h = [];
+  // Recorto el borde blanco/liso antes de comparar, así una copia con márgenes o en otra proporción igual se detecta
+  const im = await createImageBitmap(blob), W = 96, H = Math.max(8, Math.round(96 * im.height / im.width));
+  const g = document.createElement("canvas"); g.width = W; g.height = H; const gx = g.getContext("2d"); gx.drawImage(im, 0, 0, W, H);
+  const px = gx.getImageData(0, 0, W, H).data, fondo = [px[0], px[1], px[2]];
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.abs(px[i] - fondo[0]) + Math.abs(px[i + 1] - fondo[1]) + Math.abs(px[i + 2] - fondo[2]) > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+  if (x1 < x0) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
+  const c = document.createElement("canvas"); c.width = c.height = 24;
+  const x = c.getContext("2d"); x.drawImage(g, x0, y0, x1 - x0 + 1, y1 - y0 + 1, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data, h = [];
   for (let i = 0; i < d.length; i += 4) h.push((d[i] + d[i + 1] + d[i + 2]) / 3);
   return { h, r: im.width / im.height };
 }
 // 0 = iguales; cuanto más alto, más distintas (ignora un poco el cambio de tamaño)
 async function distancia(a, b) {
   const [x, y] = await Promise.all([huella(a), huella(b)]);
-  if (Math.abs(x.r - y.r) > 0.3) return 99;
+  // Si cambió el tamaño o la proporción igual comparo (las dos se estiran a 24×24):
+  // FLUX a veces devuelve la misma lámina en otra proporción y antes se colaba como "distinta".
   let s = 0; for (let i = 0; i < x.h.length; i++) s += Math.abs(x.h[i] - y.h[i]);
   return s / x.h.length;
 }
