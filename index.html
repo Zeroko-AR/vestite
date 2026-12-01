@@ -728,7 +728,7 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
     </div>
     <img id="resultadoHF" alt="Tu outfit puesto" hidden>
     <div id="iaPuter" hidden>
-      <div class="fondo-ia"><p class="lbl-fondo">Fondo <small>(opcional)</small></p><div class="chips chips-fondo" id="fondoIA"><button type="button" data-f="">⬜ Liso</button><button type="button" data-f="calle">🏙️ Calle</button><button type="button" data-f="playa">🏖️ Playa</button><button type="button" data-f="montaña">🏔️ Montaña</button><button type="button" data-f="parque">🌳 Parque</button><button type="button" data-f="fiesta">🎉 Fiesta</button></div><button class="sec ancho-f" id="fondoGem" hidden>✨ Ponerle este fondo a mi look (Gemini)</button></div>
+      <div class="fondo-ia"><p class="lbl-fondo">Fondo <small>(opcional)</small></p><div class="chips chips-fondo" id="fondoIA"><button type="button" data-f="">⬜ Liso</button><button type="button" data-f="calle">🏙️ Calle</button><button type="button" data-f="playa">🏖️ Playa</button><button type="button" data-f="montaña">🏔️ Montaña</button><button type="button" data-f="parque">🌳 Parque</button><button type="button" data-f="fiesta">🎉 Fiesta</button></div><button class="sec ancho-f" id="fondoGem" hidden>✨ Cambiarle el fondo a este look</button></div>
       <button class="guardar" id="btnPuter">✨ Generar con Gemini</button><p class="nota" id="notaPuter">La primera vez te pide entrar con una cuenta gratis de Puter (se crea en un minuto). Después sale solo, sin salir de Vestite.</p></div>
     <div class="fila-ia" id="iaAcciones" hidden><button class="guardar" id="favIA">♥ Guardar look</button><button class="sec" id="guardarIA">Guardar imagen</button></div>
     <div class="fila-ia" id="iaAcciones2" hidden><button class="sec" id="reintentarIA">Probar de nuevo</button><button class="sec" id="volverIA">Volver al placard</button></div>
@@ -1217,7 +1217,7 @@ async function ofrecerHF() {
 }
 // Fondo opcional para la imagen con Gemini ("" = liso)
 const fondoLook = () => localStorage.getItem("placard-fondoIA") || "";
-function pintarFondoIA() { document.querySelectorAll("#fondoIA button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === fondoLook()))); document.getElementById("fondoGem").hidden = !(resultadoBlob && fondoLook()); }
+function pintarFondoIA() { document.querySelectorAll("#fondoIA button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === fondoLook()))); document.getElementById("fondoGem").hidden = !resultadoBlob; }
 document.querySelectorAll("#fondoIA button").forEach(b => b.onclick = () => { localStorage.setItem("placard-fondoIA", b.dataset.f); pintarFondoIA(); });
 async function correrHF(yo) {
   const ia = await modIA, est = document.getElementById("estadoHF"), out = document.getElementById("resultadoHF");
@@ -1295,7 +1295,8 @@ async function generarImagenLook(o) {
 // Traer el resultado de Gemini (copiado) a la app
 function mostrarResultadoIA(blob) {
   const out = document.getElementById("resultadoHF");
-  resultadoBlob = blob; out.src = URL.createObjectURL(blob); out.hidden = false; pintarFondoIA();
+  resultadoBlob = blob; out.src = URL.createObjectURL(blob); out.hidden = false;
+  document.getElementById("iaPuter").hidden = false; pintarFondoIA(); // los fondos siempre a mano para cambiarle el fondo al look
   document.getElementById("iaAcciones").hidden = false;
   const f = document.getElementById("favIA"); f.disabled = false; f.textContent = "♥ Guardar look";
   document.getElementById("estadoHF").textContent = "¡Listo! Tu outfit desde la IA.";
@@ -1340,6 +1341,7 @@ document.getElementById("gemAbrir").onclick = () => {
 // Ponerle el fondo elegido a un look ya hecho (con la app de Gemini)
 document.getElementById("fondoGem").onclick = () => {
   if (!iaMod || !resultadoBlob) return;
+  if (!fondoLook()) { aviso("Primero tocá un fondo: Calle, Playa, Montaña…"); return; }
   abrirGemini(iaMod.laminaConPedido(resultadoBlob, [], fondoLook(), true));
 };
 function abrirGemini(imagenPromesa) {
