@@ -1130,11 +1130,12 @@ async function probarAuto() {
   document.getElementById("lamina").src = URL.createObjectURL(laminaActual);
   resp.hidden = false; // "Abrir en IA" y "Pegar resultado" siempre a mano
   pintarFondoIA();
+  // No genera solo: primero muestra la lámina y el botón "Generar look" (y los fondos para elegir antes)
   const conectado = await ia.puterConectado();
   document.getElementById("notaPuter").hidden = conectado;
-  if (conectado) return correrPuter(yo, sel);
+  document.getElementById("btnPuter").textContent = "✨ Generar look";
   document.getElementById("iaPuter").hidden = false;
-  est.textContent = "Tocá ✨ Generar con Gemini para verte con el look completo.";
+  est.textContent = "Elegí un fondo si querés y tocá ✨ Generar look.";
 }
 // Gemini adentro de la app (Puter). Si falla, prueba las IAs gratis de siempre.
 // Si Puter dijo "sin saldo", no lo vuelvo a intentar solo hasta el mes que viene (se renueva cada mes)
@@ -1236,7 +1237,9 @@ async function correrHF(yo) {
   }
 }
 document.getElementById("btnPuter").onclick = async () => {
-  const ia = await modIA, est = document.getElementById("estadoHF");
+  const ia = await modIA, est = document.getElementById("estadoHF"), btn = document.getElementById("btnPuter");
+  const otraVez = /otra vez/.test(btn.textContent);
+  if (!otraVez && await ia.puterConectado()) { btn.disabled = true; try { await correrPuter(await (await modP).leerAjuste("miFoto"), Object.values(seleccion()).filter(p => p && p.frente)); } finally { btn.disabled = false; } return; }
   try { if (!await ia.conectarPuter()) throw new Error("no"); }
   catch (e) { est.textContent = "No se pudo entrar a Puter. Probá de nuevo o usá Abrir en IA."; return; }
   const yo = await (await modP).leerAjuste("miFoto");
