@@ -1133,6 +1133,7 @@ async function probarAuto() {
   // No genera solo: primero muestra la lámina y el botón "Generar look" (y los fondos para elegir antes)
   const conectado = await ia.puterConectado();
   document.getElementById("notaPuter").hidden = conectado;
+  localStorage.setItem("placard-fondoIA", ""); pintarFondoIA(); // cada vez arranca en Liso: el fondo se elige a propósito
   document.getElementById("btnPuter").textContent = "✨ Generar look";
   document.getElementById("iaPuter").hidden = false;
   est.textContent = "Elegí un fondo si querés y tocá ✨ Generar look.";
