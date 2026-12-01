@@ -733,11 +733,6 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
       <div class="fila-ia"><input type="password" id="hfClave" placeholder="hf_…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="guardar" id="hfGuardar">Guardar</button></div>
       <p class="nota" id="hfEstado"></p>
     </details>
-    <details class="otras-ia" id="pagoBox"><summary>💳 Gemini con saldo pago <small>(opcional)</small> <span class="flechita">▾</span></summary>
-      <p class="nota">Si se termina el cupo gratis del mes, podés seguir usando Gemini con saldo que cargues en Puter. Viene desactivado.</p>
-      <p class="nota" id="pagoEstado"></p>
-      <div class="fila-ia"><button class="guardar" id="pagoBtn">Activar saldo pago</button><button class="sec" id="pagoCargar">Cargar saldo en Puter</button></div>
-    </details>
     <p class="aviso" id="avisoIA"></p>
     <p class="nota">Tu foto y las prendas se mandan a la IA (Gemini vía Puter, o servicios gratis) solo para generar la imagen.</p>
   </div>
@@ -1150,23 +1145,16 @@ async function correrPuter(yo, sel, forzar = false) {
   const ia = await modIA, est = document.getElementById("estadoHF");
   document.getElementById("iaPuter").hidden = true;
   try {
-    // Sin cupo gratis: solo sigue con Gemini si el usuario activó el saldo pago Y confirma este look
-    const sinSaldo = await ia.puterSinSaldo();
-    let pagando = false;
-    if (sinSaldo || (!forzar && puterSinCupo())) {
-      if (!puterPago()) throw new Error("sin cupo este mes");
-      pagando = await preguntar("💳 Este look se paga", "Tu cupo gratis de Gemini de este mes se terminó. Si seguís, este look se cobra de <b>tu saldo de Puter</b> (unos US$ 0,05).<br><br>¿Estás seguro?", "Sí, pagar este look", "No, usar IA gratis");
-      if (!pagando) throw new Error("sin cupo este mes (elegiste no pagar)");
-    }
+    // Nunca usa saldo pago: sin cupo gratis (o si no se sabe y ya falló hoy) va directo a las IAs gratis
+    if (await ia.puterSinSaldo() || (!forzar && puterSinCupo())) throw new Error("sin cupo este mes");
     const blob = await ia.generarPuter(yo, sel, t => est.textContent = t, fondoLook());
     mostrarResultadoIA(blob);
-    est.textContent = pagando ? "¡Listo! Tu look hecho con Gemini (pagado con tu saldo de Puter)." : "¡Listo! Tu look hecho con Gemini.";
+    est.textContent = "¡Listo! Tu look hecho con Gemini.";
     document.getElementById("btnPuter").textContent = "✨ Generar otra vez"; document.getElementById("iaPuter").hidden = false; document.getElementById("notaPuter").hidden = true;
   } catch (e) {
     if (e.message === "sin-cuenta") { document.getElementById("iaPuter").hidden = false; est.textContent = "Tocá ✨ Generar con Gemini y entrá con tu cuenta de Puter."; return; }
-    if (!/elegiste no pagar/.test(e.message)) marcarSinCupo(e);
-    if (puterPago() && /insufficient|fund|balance|402|saldo|credit|enough/i.test(String(e.message))) aviso("No tenés saldo cargado en Puter. Uso otra IA gratis.");
-    else aviso(puterSinCupo() ? "Gemini no tiene cupo gratis este mes: uso otra IA gratis." : "Gemini no pudo esta vez. Pruebo con otra IA gratis.");
+    marcarSinCupo(e);
+    aviso(puterSinCupo() ? "Gemini no tiene cupo gratis este mes: uso otra IA gratis." : "Gemini no pudo esta vez. Pruebo con otra IA gratis.");
     setTimeout(ofrecerHF, 1500);
     try {
       const r = await ia.generarKontext(laminaActual || await ia.armarLamina(yo, sel), sel, t => est.textContent = t, yo);
@@ -1190,23 +1178,6 @@ function preguntar(titulo, texto, si, no) {
     document.getElementById("pregNo").onclick = () => fin(false);
   });
 }
-// Saldo pago de Puter: apagado salvo que el usuario lo active. Aun activado, pregunta antes de cada look pago.
-const puterPago = () => localStorage.getItem("placard-puterPago") === "1";
-function pintarPago() {
-  const on = puterPago();
-  document.getElementById("pagoEstado").innerHTML = on ? "✅ <b>Activado.</b> Cuando se termine el cupo gratis, te pregunto antes de cada look si querés pagarlo." : "⛔ <b>Desactivado.</b> Nunca se usa saldo pago: sin cupo gratis, uso las IAs gratis.";
-  const b = document.getElementById("pagoBtn"); b.textContent = on ? "Desactivar" : "Activar saldo pago"; b.className = on ? "sec" : "guardar";
-}
-document.getElementById("pagoBtn").onclick = async () => {
-  if (puterPago()) { localStorage.removeItem("placard-puterPago"); pintarPago(); aviso("Saldo pago desactivado"); return; }
-  const ok = await preguntar("⚠️ ¿Activar saldo pago?", "Cuando se termine el cupo gratis del mes, Gemini podrá usar <b>plata que vos cargues en Puter</b> (unos US$ 0,05 por look).<br><br>• Vestite nunca cobra nada ni guarda tarjetas: el saldo se carga en la página de Puter.<br>• Antes de cada look pago te voy a preguntar.<br>• Lo podés desactivar cuando quieras.", "Sí, activar", "Cancelar");
-  if (ok) { localStorage.setItem("placard-puterPago", "1"); aviso("Saldo pago activado"); }
-  pintarPago();
-};
-document.getElementById("pagoCargar").onclick = async () => {
-  if (await preguntar("Cargar saldo en Puter", "Te abro la página de Puter. Ahí entrás con tu cuenta y en <b>Settings → Billing / Usage</b> cargás el monto que quieras. Lo que pagues es entre vos y Puter.", "Abrir Puter", "Cancelar")) window.open("https://puter.com/", "_blank");
-};
-pintarPago();
 // Cuenta gratis de Hugging Face (opcional): la clave queda solo en este celular
 function pintarHF() {
   const c = localStorage.getItem("placard-hfClave");
