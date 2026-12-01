@@ -82,6 +82,8 @@
   .cajon-it .cnt button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--f2); color: var(--pri); font-size: 20px; font-weight: 800; }
   body.oscuro .cajon-it .cnt button { background: var(--card2); }
   body.oscuro .cajon-it .dot { border-color: rgba(255,255,255,.35); }
+  .chips-largo { margin: 0 0 4px; } .tag-largo { margin-left: 8px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--f2); color: var(--pri); vertical-align: middle; }
+  body.oscuro .tag-largo { background: var(--card2); }
   .cajon-vacio { margin: 4px; font-size: 13px; opacity: .6; }
   .colores-cajon { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
   .colores-cajon button { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(0,0,0,.12); }
@@ -2175,6 +2177,8 @@ const catsCajon = () => perfil() === "mujer"
   ? [["bombachas", "🩲", "Ropa interior", "Ropa interior"], ["corpinos", "👙", "Corpiños", "Corpiños"], ["medias", "🧦", "Medias", "Pares de medias"]]
   : [["calzones", "🩲", "Ropa interior", "Ropa interior"], ["medias", "🧦", "Medias", "Pares de medias"]];
 const COLORES_CAJON = ["#222222", "#ffffff", "#9aa3b2", "#2b4c9b", "#7fb2ff", "#c0392b", "#f4a6c1", "#2e8b57", "#7a4a2a", "#e8d9b5", "#f1c40f", "#8e44ad"];
+const LARGOS = [["cortas", "Cortas"], ["34", "3/4"], ["largas", "Largas"]];
+let filtroLargo = "";
 function pintarCajon() {
   const cont = document.getElementById("cajonCont"), cats = catsCajon();
   const tot = id => cajon.filter(x => x.cat === id).reduce((a, x) => a + x.n, 0);
@@ -2183,12 +2187,18 @@ function pintarCajon() {
     const h = document.createElement("div"); h.className = "cajon-cat"; h.innerHTML = `<span>${emo} ${nom}</span><button type="button">+ Agregar</button>`;
     h.querySelector("button").onclick = () => hojaCajon({ id: Date.now().toString(36), cat: id, nombre: "", color: COLORES_CAJON[0], n: 1 }, true);
     cont.appendChild(h);
-    const items = cajon.filter(x => x.cat === id);
+    if (id === "medias" && cajon.some(x => x.cat === "medias")) {
+      const ch = document.createElement("div"); ch.className = "chips chips-largo";
+      for (const [v, n] of [["", "Todas"], ...LARGOS]) { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.setAttribute("aria-pressed", String(filtroLargo === v)); b.onclick = () => { filtroLargo = v; pintarCajon(); }; ch.appendChild(b); }
+      cont.appendChild(ch);
+    }
+    const items = cajon.filter(x => x.cat === id && (id !== "medias" || !filtroLargo || x.largo === filtroLargo));
     if (!items.length) { const p = document.createElement("p"); p.className = "cajon-vacio"; p.textContent = "Todavía no cargaste ninguno. Tocá + Agregar."; cont.appendChild(p); }
     for (const it of items) {
       const r = document.createElement("div"); r.className = "cajon-it";
       r.innerHTML = `<span class="dot"></span><button type="button" class="nm"></button><span class="cnt"><button type="button" aria-label="Uno menos">−</button><b></b><button type="button" aria-label="Uno más">+</button></span>`;
-      r.querySelector(".dot").style.background = it.color; r.querySelector(".nm").textContent = it.nombre; r.querySelector("b").textContent = it.n;
+      r.querySelector(".dot").style.background = it.color; r.querySelector(".nm").textContent = it.nombre;
+      if (it.cat === "medias" && it.largo) { const t = document.createElement("small"); t.className = "tag-largo"; t.textContent = LARGOS.find(l => l[0] === it.largo)?.[1] || ""; r.querySelector(".nm").appendChild(t); } r.querySelector("b").textContent = it.n;
       r.querySelector(".nm").onclick = () => hojaCajon(it, false);
       const [menos, mas] = r.querySelectorAll(".cnt button");
       menos.onclick = () => { if (it.n > 0) { it.n--; guardarCajon(); pintarCajon(); } };
@@ -2201,18 +2211,20 @@ function hojaCajon(it, nuevo) {
   const cat = catsCajon().find(c => c[0] === it.cat) || ["", "", "Cajón"];
   hojaPanel.innerHTML = `<h3>${nuevo ? "Agregar a " + cat[2] : "Editar"}</h3>
     <label class="campo-d">Nombre<input id="cjNombre" maxlength="40" placeholder="${{ medias: "Ej. Soquetes blancos", bombachas: "Ej. Tanga negra", corpinos: "Ej. Corpiño deportivo" }[it.cat] || "Ej. Bóxer negro"}"></label>
+    ${it.cat === "medias" ? '<p class="sub">Largo</p><div class="chips" id="cjLargo"></div>' : ""}
     <p class="sub">Color</p><div class="colores-cajon" id="cjColores"></div>
     <label class="campo-d">Cantidad<input id="cjN" type="number" min="0" max="99" inputmode="numeric"></label>
     <div class="fila-btn">${nuevo ? '<button id="cjCancelar">Cancelar</button>' : '<button id="cjBorrar">Borrar</button>'}<button class="pri" id="cjOk">Guardar</button></div>`;
   const $ = id => document.getElementById(id);
-  let color = it.color;
+  let color = it.color, largo = it.largo || "";
+  if ($("cjLargo")) for (const [v, n] of LARGOS) { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.onclick = () => { largo = largo === v ? "" : v; $("cjLargo").querySelectorAll("button").forEach((x, i) => x.setAttribute("aria-pressed", String(LARGOS[i][0] === largo))); }; b.setAttribute("aria-pressed", String(v === largo)); $("cjLargo").appendChild(b); }
   for (const c of COLORES_CAJON) { const b = document.createElement("button"); b.type = "button"; b.style.background = c; b.onclick = () => { color = c; pinta(); }; $("cjColores").appendChild(b); }
   const pinta = () => $("cjColores").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(COLORES_CAJON[i] === color)));
   pinta(); $("cjNombre").value = it.nombre; $("cjN").value = it.n;
   if (nuevo) $("cjCancelar").onclick = () => cerrarHoja();
   else $("cjBorrar").onclick = e => { if (!e.target.dataset.seguro) { e.target.dataset.seguro = 1; e.target.textContent = "¿Seguro?"; return; } cajon = cajon.filter(x => x !== it); guardarCajon(); cerrarHoja(); pintarCajon(); };
   $("cjOk").onclick = () => {
-    Object.assign(it, { nombre: $("cjNombre").value.trim() || { calzones: "Ropa interior", bombachas: "Ropa interior", corpinos: "Corpiño", medias: "Medias" }[it.cat], color, n: Math.max(0, Math.min(99, parseInt($("cjN").value) || 0)) });
+    Object.assign(it, { nombre: $("cjNombre").value.trim() || { calzones: "Ropa interior", bombachas: "Ropa interior", corpinos: "Corpiño", medias: "Medias" }[it.cat], color, n: Math.max(0, Math.min(99, parseInt($("cjN").value) || 0)), largo: it.cat === "medias" ? largo : undefined });
     if (nuevo) cajon.push(it);
     guardarCajon(); cerrarHoja(); pintarCajon();
   };
