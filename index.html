@@ -1055,7 +1055,7 @@ function ponerAccDe(o) { accLook = accDeOutfit(o); guardarAcc(); pintarAcc(); }
 function pintarAcc() {
   const f = document.getElementById("accLook"); if (!f) return;
   const todos = ACCESORIOS();
-  f.hidden = !todos.length; f.innerHTML = "";
+  f.hidden = false; f.innerHTML = "";
   for (const p of accDelLook()) {
     const b = document.createElement("button"); b.type = "button"; b.className = "acc-cuadro"; b.title = p.nombre;
     b.innerHTML = `<img alt=""><span>×</span>`; b.querySelector("img").src = urlDe(p); b.querySelector("img").alt = p.nombre;
@@ -1068,6 +1068,12 @@ function pintarAcc() {
 function hojaAcc() {
   hojaPanel.innerHTML = `<h3>Accesorios del look</h3><p class="sub">Tocá los que quieras sumar. Podés elegir varios.</p><div class="grilla-acc" id="accGrilla"></div><div class="fila-btn"><button class="pri" id="accOk">Listo</button></div>`;
   const g = document.getElementById("accGrilla");
+  if (!ACCESORIOS().length) {
+    hojaPanel.querySelector(".sub").innerHTML = "Todavía no cargaste accesorios. Cargalos como cualquier prenda: en <b>Mis prendas</b> tocá <b>+</b> y en <b>¿Qué prenda es?</b> bajá hasta <b>Accesorios</b> (reloj, mochila, riñonera, bolso, cartera, bufanda, guantes, anteojos o cinturón). En la carga rápida están en <b>Más…</b>.";
+    document.getElementById("accOk").textContent = "Ir a Mis prendas";
+    document.getElementById("accOk").onclick = () => { cerrarHoja(); document.querySelector('[data-vista="misprendas"]').click(); };
+    abrirHoja(); return;
+  }
   for (const p of ACCESORIOS()) {
     const b = document.createElement("button"); b.type = "button"; b.innerHTML = `<img alt=""><small></small>`;
     b.querySelector("img").src = urlDe(p); b.querySelector("small").textContent = p.nombre;
@@ -1991,7 +1997,7 @@ async function pintarTipos() {
   const cont = document.getElementById("tipos"); cont.innerHTML = "";
   const p = perfil() === "mujer" ? "m" : "h";
   const secciones = [["cabeza", null, "Cabeza"], ["torso", "remeras", "Torso · remeras"], ["torso", "abrigos", "Torso · abrigos"],
-    ["piernas", "verano", "Piernas · verano"], ["piernas", "invierno", "Piernas · invierno"], ["calzado", null, "Calzado"]];
+    ["piernas", "verano", "Piernas · verano"], ["piernas", "invierno", "Piernas · invierno"], ["calzado", null, "Calzado"], ["accesorio", null, "Accesorios"]];
   for (const [sl, gr, tit] of secciones) {
     const h = document.createElement("h3"); h.textContent = tit;
     const op = document.createElement("div"); op.className = "opciones";
