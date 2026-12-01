@@ -366,6 +366,7 @@
   .chips.filtros[hidden] { display: none; }
   .chips.filtros::-webkit-scrollbar { display: none; }
   .chips.filtros button { white-space: nowrap; padding: 5px 10px; font-size: 13px; }
+  .to-acc { display: flex; align-items: center; gap: 4px; margin: 3px 0 1px; } .to-acc img { width: 26px; height: 26px; object-fit: contain; background: rgba(0,0,0,.04); border-radius: 7px; padding: 2px; } .to-acc span { font-size: 11px; opacity: .7; }
   .outfit .cor { position: absolute; top: 4px; left: 8px; color: #ff4d6d; font-size: 14px; }
   /* iPhone: con letra de 16px o más no hace zoom al tocar un casillero */
   @supports (-webkit-touch-callout: none) { input:not([type=range]):not([type=checkbox]):not([type=radio]), select, textarea, [contenteditable] { font-size: max(16px, 1em) !important; } }
@@ -2257,6 +2258,15 @@ function ponerOutfit(o) {
 }
 // Tarjeta "Mis outfits" en Perfil, con filtros por estilo
 let filtroOutfit = "Todos";
+// Fila chiquita con los accesorios del outfit (reloj, mochila…), para verlos sin abrirlo
+function filaAcc(o, porId, despues) {
+  const accs = Object.keys(o.prendas || {}).filter(k => /^acc\d+$/.test(k)).map(k => porId[o.prendas[k]]).filter(Boolean);
+  if (!accs.length) return;
+  const f = document.createElement("div"); f.className = "to-acc"; f.title = "Accesorios: " + accs.map(p => p.nombre).join(", ");
+  for (const p of accs.slice(0, 4)) { const i = document.createElement("img"); i.src = urlDe(p); i.alt = p.nombre; f.appendChild(i); }
+  if (accs.length > 4) f.insertAdjacentHTML("beforeend", `<span>+${accs.length - 4}</span>`);
+  despues.after(f);
+}
 function pintarOutfitsPerfil() {
   const fil = document.getElementById("filtroOutfits"), cont = document.getElementById("perfilOutfits");
   const usados = new Set(outfits.flatMap(o => o.estilos || []));
@@ -2288,6 +2298,7 @@ function pintarOutfitsPerfil() {
     const pie = document.createElement("div"); pie.className = "to-pie";
     pie.innerHTML = `<b></b><small>${cuando}</small><div class="to-tags"></div>`;
     pie.querySelector("b").textContent = nom;
+    filaAcc(o, porId, pie.querySelector("small"));
     for (const e of (o.estilos || [])) { const g = document.createElement("span"); g.className = "to-tag"; g.textContent = e; pie.querySelector(".to-tags").appendChild(g); }
     t.appendChild(pie);
     t.onclick = () => hojaOutfit(o);
