@@ -26,10 +26,12 @@ export async function armarLamina(fotoYo, prendas) {
 }
 
 // Lámina con el pedido escrito arriba (para pegar en la app de Gemini: con la imagen sola ya entiende qué hacer)
-export async function laminaConPedido(lamina, prendas = []) {
+export async function laminaConPedido(lamina, prendas = [], fondo = "", soloFondo = false) {
   const im = await createImageBitmap(lamina);
   const nombres = prendas.map(p => p.nombre).filter(Boolean);
-  const texto = "Generá una foto realista de esta persona (la de la izquierda), de cuerpo entero y de frente, usando exactamente las prendas de la derecha (mismos colores, estampados, logos y marcas)." + (nombres.length ? ` Prendas: ${nombres.join(", ")}.` : "") + " Mantené su cara, cuerpo y pose. Fondo blanco liso.";
+  const texto = soloFondo
+    ? `Cambiá SOLO el fondo de esta foto. ${FONDOS[fondo] || FONDOS[""]} No cambies a la persona: misma cara, cuerpo, pose y exactamente la misma ropa. Foto realista, formato vertical.`
+    : "Generá una foto realista de esta persona (la de la izquierda), de cuerpo entero y de frente, usando exactamente las prendas de la derecha (mismos colores, estampados, logos y marcas)." + (nombres.length ? ` Prendas: ${nombres.join(", ")}.` : "") + ` Mantené su cara, cuerpo y pose. ${FONDOS[fondo] || FONDOS[""]}`;
   const c = document.createElement("canvas"), W = im.width, fs = Math.round(W / 34), lh = Math.round(fs * 1.3);
   const x = c.getContext("2d"); x.font = `600 ${fs}px system-ui, sans-serif`;
   const lineas = []; let l = "";

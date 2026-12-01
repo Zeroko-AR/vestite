@@ -370,7 +370,7 @@
   /* iPhone: con letra de 16px o más no hace zoom al tocar un casillero */
   @supports (-webkit-touch-callout: none) { input:not([type=range]):not([type=checkbox]):not([type=radio]), select, textarea, [contenteditable] { font-size: max(16px, 1em) !important; } }
   .fila-ia input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid #ccd; font: inherit; } .pasos-hf { padding-left: 20px; margin: 6px 0; } .pasos-hf li { margin: 4px 0; }
-  .gem-app { margin: 10px 0; } .gem-tit { font-weight: 700; margin: 0 0 4px; } .gem-pasos { padding-left: 22px; margin: 6px 0 10px; font-size: 15px; line-height: 1.45; color: var(--texto); } .gem-pasos li { margin: 6px 0; } .gem-app .ancho { width: 100%; margin-bottom: 8px; } .gem-aviso { font-size: 14px; color: #b3261e; margin: 6px 0 0; min-height: 0; } .gem-tit { font-size: 16px; }
+  .gem-app { margin: 10px 0; } .ancho-f { width: 100%; margin-top: 8px; } .gem-tit { font-weight: 700; margin: 0 0 4px; } .gem-pasos { padding-left: 22px; margin: 6px 0 10px; font-size: 15px; line-height: 1.45; color: var(--texto); } .gem-pasos li { margin: 6px 0; } .gem-app .ancho { width: 100%; margin-bottom: 8px; } .gem-aviso { font-size: 14px; color: #b3261e; margin: 6px 0 0; min-height: 0; } .gem-tit { font-size: 16px; }
   @keyframes latido { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } } .latido { animation: latido .9s ease-in-out 4; box-shadow: 0 0 0 3px #f5c542; }
   .ia-detalle { font-size: 12px; opacity: .75; margin: 4px 0; } .ia-detalle p { margin: 4px 0; word-break: break-word; }
   .acc-look { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 2px 16px 4px; }
@@ -727,7 +727,7 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
     </div>
     <img id="resultadoHF" alt="Tu outfit puesto" hidden>
     <div id="iaPuter" hidden>
-      <div class="fondo-ia"><p class="lbl-fondo">Fondo <small>(opcional)</small></p><div class="chips chips-fondo" id="fondoIA"><button type="button" data-f="">⬜ Liso</button><button type="button" data-f="calle">🏙️ Calle</button><button type="button" data-f="playa">🏖️ Playa</button><button type="button" data-f="montaña">🏔️ Montaña</button><button type="button" data-f="parque">🌳 Parque</button><button type="button" data-f="fiesta">🎉 Fiesta</button></div></div>
+      <div class="fondo-ia"><p class="lbl-fondo">Fondo <small>(opcional)</small></p><div class="chips chips-fondo" id="fondoIA"><button type="button" data-f="">⬜ Liso</button><button type="button" data-f="calle">🏙️ Calle</button><button type="button" data-f="playa">🏖️ Playa</button><button type="button" data-f="montaña">🏔️ Montaña</button><button type="button" data-f="parque">🌳 Parque</button><button type="button" data-f="fiesta">🎉 Fiesta</button></div><button class="sec ancho-f" id="fondoGem" hidden>✨ Ponerle este fondo a mi look (Gemini)</button></div>
       <button class="guardar" id="btnPuter">✨ Generar con Gemini</button><p class="nota" id="notaPuter">La primera vez te pide entrar con una cuenta gratis de Puter (se crea en un minuto). Después sale solo, sin salir de Vestite.</p></div>
     <div class="fila-ia" id="iaAcciones" hidden><button class="guardar" id="favIA">♥ Guardar look</button><button class="sec" id="guardarIA">Guardar imagen</button></div>
     <div class="fila-ia" id="iaAcciones2" hidden><button class="sec" id="reintentarIA">Probar de nuevo</button><button class="sec" id="volverIA">Volver al placard</button></div>
@@ -1113,7 +1113,7 @@ async function probarAuto() {
   const m = await modP, ia = await modIA;
   const est = document.getElementById("estadoHF"), out = document.getElementById("resultadoHF");
   const acc = document.getElementById("iaAcciones"), resp = document.getElementById("iaRespaldo");
-  out.hidden = true; acc.hidden = true; resp.hidden = true; document.getElementById("iaPuter").hidden = true; document.getElementById("iaAcciones2").hidden = false; document.getElementById("avisoIA").textContent = ""; document.getElementById("iaGemApp").hidden = true; document.getElementById("gemTraer").hidden = true;
+  out.hidden = true; acc.hidden = true; resp.hidden = true; document.getElementById("iaPuter").hidden = true; document.getElementById("iaAcciones2").hidden = false; document.getElementById("avisoIA").textContent = ""; document.getElementById("iaGemApp").hidden = true; document.getElementById("gemTraer").hidden = true; resultadoBlob = null;
   document.querySelectorAll(".btn-agregar-ia").forEach(x => x.remove());
   const yo = await m.leerAjuste("miFoto");
   document.getElementById("probarSinFoto").hidden = !!yo;
@@ -1214,7 +1214,7 @@ async function ofrecerHF() {
 }
 // Fondo opcional para la imagen con Gemini ("" = liso)
 const fondoLook = () => localStorage.getItem("placard-fondoIA") || "";
-function pintarFondoIA() { document.querySelectorAll("#fondoIA button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === fondoLook()))); }
+function pintarFondoIA() { document.querySelectorAll("#fondoIA button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === fondoLook()))); document.getElementById("fondoGem").hidden = !(resultadoBlob && fondoLook()); }
 document.querySelectorAll("#fondoIA button").forEach(b => b.onclick = () => { localStorage.setItem("placard-fondoIA", b.dataset.f); pintarFondoIA(); });
 async function correrHF(yo) {
   const ia = await modIA, est = document.getElementById("estadoHF"), out = document.getElementById("resultadoHF");
@@ -1290,7 +1290,7 @@ async function generarImagenLook(o) {
 // Traer el resultado de Gemini (copiado) a la app
 function mostrarResultadoIA(blob) {
   const out = document.getElementById("resultadoHF");
-  resultadoBlob = blob; out.src = URL.createObjectURL(blob); out.hidden = false;
+  resultadoBlob = blob; out.src = URL.createObjectURL(blob); out.hidden = false; pintarFondoIA();
   document.getElementById("iaAcciones").hidden = false;
   const f = document.getElementById("favIA"); f.disabled = false; f.textContent = "♥ Guardar look";
   document.getElementById("estadoHF").textContent = "¡Listo! Tu outfit desde la IA.";
@@ -1330,17 +1330,26 @@ let esperandoGemini = false;
 let iaMod = null; setTimeout(() => modIA.then(m => iaMod = m), 0);
 document.getElementById("gemAbrir").onclick = () => {
   if (!iaMod || !laminaActual) { aviso("Un segundo, preparando la imagen…"); return; }
+  abrirGemini(iaMod.laminaConPedido(laminaActual, Object.values(seleccion()).filter(p => p && p.frente), fondoLook()));
+};
+// Ponerle el fondo elegido a un look ya hecho (con la app de Gemini)
+document.getElementById("fondoGem").onclick = () => {
+  if (!iaMod || !resultadoBlob) return;
+  abrirGemini(iaMod.laminaConPedido(resultadoBlob, [], fondoLook(), true));
+};
+function abrirGemini(imagenPromesa) {
   // Todo dentro del mismo toque (Safari solo deja copiar y abrir apps durante el toque)
   let copiado;
   try {
-    const item = new ClipboardItem({ "image/png": iaMod.laminaConPedido(laminaActual, Object.values(seleccion()).filter(p => p && p.frente)) });
+    const item = new ClipboardItem({ "image/png": imagenPromesa });
     copiado = navigator.clipboard.write([item]);
   } catch (e) { copiado = Promise.reject(e); }
   const a = document.createElement("a"); a.href = "https://gemini.google.com/app"; a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove();
   esperandoGemini = true; document.getElementById("gemTraer").hidden = false;
+  document.getElementById("iaGemApp").hidden = false;
   copiado.then(() => aviso("Imagen copiada: en Gemini tocá Pegar y enviá"))
-    .catch(() => { document.getElementById("gemAviso").textContent = "No se pudo copiar la imagen sola. Probá de nuevo o usá Otras formas."; });
-};
+    .catch(() => { document.getElementById("gemAviso").textContent = "No se pudo copiar la imagen. Probá de nuevo."; });
+}
 // Traer el look desde Gemini: de Fotos (lo más seguro en iPhone) o del portapapeles (imagen, HTML o link)
 {
   const av = document.getElementById("gemAviso"), zona = document.getElementById("gemZona"), TXT = zona.innerHTML;
