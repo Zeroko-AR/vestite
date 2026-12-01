@@ -2614,7 +2614,7 @@ document.getElementById("sugerir").onclick = async () => {
     const combo = opciones.map(o => o[Math.floor(Math.random() * o.length)]);
     const reales = combo.filter(p => p && p.id);
     let puntos = Math.random() * 3;
-    for (const p of reales) { if (actuales.has(p.id)) puntos -= 1.5; puntos -= recientes.filter(f => f.includes(p.id)).length * 0.8; }
+    for (const p of reales) { if (actuales.has(p.id)) puntos -= 4; puntos -= recientes.filter(f => f.split("|").includes(p.id)).length * 1.5; }
     for (const p of reales) {
       puntos += Math.min(afin[p.id] || 0, 6) * 0.6;
       if (p.color && fav.some(f => distColor(f, p.color) < 70)) puntos += 1;
