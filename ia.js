@@ -71,7 +71,8 @@ const urlDeResultado = d => { const x = Array.isArray(d) ? d[0] : d; return type
 async function unServicio(sv, yo, prenda, nombre, alEstado) {
   const { Client, handle_file } = await import(GRADIO);
   alEstado(`Probando con ${sv.nombre}…`);
-  const app = await Client.connect(sv.espacio);
+  const hf = localStorage.getItem("placard-hfClave");
+  const app = await Client.connect(sv.espacio, hf ? { hf_token: hf } : undefined);
   const job = app.submit(sv.ruta, sv.datos(yo, prenda, nombre, handle_file));
   for await (const ev of job) {
     if (ev.type === "status") {
@@ -226,7 +227,8 @@ const urls = x => !x ? [] : typeof x === "string" ? (/^(https?:|data:|blob:)/.te
 async function correrEspacio(esp, ruta, datos, nombre, alEstado, entrada = null) {
   const { Client } = await import(GRADIO);
   let app;
-  try { app = await Client.connect(esp); } catch (e) { throw new Error(traducirFalla(String(e?.message || e))); }
+  const hf = localStorage.getItem("placard-hfClave"); // cuenta gratis de Hugging Face: más cupo diario de GPU
+  try { app = await Client.connect(esp, hf ? { hf_token: hf } : undefined); } catch (e) { throw new Error(traducirFalla(String(e?.message || e))); }
   const job = app.submit(ruta, datos);
   let ultimo = "";
   for await (const ev of job) {

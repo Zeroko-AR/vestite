@@ -369,6 +369,7 @@
   .outfit .cor { position: absolute; top: 4px; left: 8px; color: #ff4d6d; font-size: 14px; }
   /* iPhone: con letra de 16px o más no hace zoom al tocar un casillero */
   @supports (-webkit-touch-callout: none) { input:not([type=range]):not([type=checkbox]):not([type=radio]), select, textarea, [contenteditable] { font-size: max(16px, 1em) !important; } }
+  .fila-ia input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid #ccd; font: inherit; } .pasos-hf { padding-left: 20px; margin: 6px 0; } .pasos-hf li { margin: 4px 0; }
   .ia-detalle { font-size: 12px; opacity: .75; margin: 4px 0; } .ia-detalle p { margin: 4px 0; word-break: break-word; }
   .acc-look { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 2px 16px 4px; }
   .acc-look[hidden] { display: none; }
@@ -725,6 +726,17 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
       <p class="nota" id="notaGemini">Con la app de IA que quieras (Gemini, ChatGPT…): 1) tocá <b>Abrir en IA</b>, elegí la app y pegá el texto, que ya queda copiado; 2) mantené apretada la imagen que te hace y tocá <b>Copiar</b>; 3) volvé acá y tocá <b>Pegar resultado</b>.</p>
       <div class="fila-ia"><button class="guardar" id="compartirIA">Abrir en IA</button><button class="sec" id="pegarIA">📋 Pegar resultado</button></div>
       <div class="zona-pegar" id="zonaIA" contenteditable="true" hidden inputmode="none">Mantené apretado acá y tocá <b>Pegar</b></div>
+    </details>
+    <details class="otras-ia" id="hfBox"><summary>🤗 Más looks gratis por día <small>(Hugging Face)</small> <span class="flechita">▾</span></summary>
+      <p class="nota">Cuando Gemini no tiene cupo, uso Qwen y FLUX. Sin cuenta te dan ~2 minutos por día; con una <b>cuenta gratis</b> de Hugging Face, ~5 minutos y pasás antes en la fila. Se renueva solo cada día. Se configura una sola vez:</p>
+      <ol class="nota pasos-hf"><li>Creá la cuenta gratis en <a href="https://huggingface.co/join" target="_blank" rel="noopener">huggingface.co/join</a> y confirmá el mail.</li><li>Entrá a <a href="https://huggingface.co/settings/tokens/new?tokenType=read" target="_blank" rel="noopener">Tokens</a>, elegí <b>Read</b>, ponele de nombre <b>vestite</b> y tocá <b>Create token</b>.</li><li>Copiá la clave (empieza con <b>hf_</b>) y pegala acá.</li></ol>
+      <div class="fila-ia"><input type="password" id="hfClave" placeholder="hf_…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="guardar" id="hfGuardar">Guardar</button></div>
+      <p class="nota" id="hfEstado"></p>
+    </details>
+    <details class="otras-ia" id="pagoBox"><summary>💳 Gemini con saldo pago <small>(opcional)</small> <span class="flechita">▾</span></summary>
+      <p class="nota">Si se termina el cupo gratis del mes, podés seguir usando Gemini con saldo que cargues en Puter. Viene desactivado.</p>
+      <p class="nota" id="pagoEstado"></p>
+      <div class="fila-ia"><button class="guardar" id="pagoBtn">Activar saldo pago</button><button class="sec" id="pagoCargar">Cargar saldo en Puter</button></div>
     </details>
     <p class="aviso" id="avisoIA"></p>
     <p class="nota">Tu foto y las prendas se mandan a la IA (Gemini vía Puter, o servicios gratis) solo para generar la imagen.</p>
@@ -1138,15 +1150,24 @@ async function correrPuter(yo, sel, forzar = false) {
   const ia = await modIA, est = document.getElementById("estadoHF");
   document.getElementById("iaPuter").hidden = true;
   try {
-    if (!forzar && (puterSinCupo() || await ia.puterSinSaldo())) throw new Error("sin cupo este mes");
+    // Sin cupo gratis: solo sigue con Gemini si el usuario activó el saldo pago Y confirma este look
+    const sinSaldo = await ia.puterSinSaldo();
+    let pagando = false;
+    if (sinSaldo || (!forzar && puterSinCupo())) {
+      if (!puterPago()) throw new Error("sin cupo este mes");
+      pagando = await preguntar("💳 Este look se paga", "Tu cupo gratis de Gemini de este mes se terminó. Si seguís, este look se cobra de <b>tu saldo de Puter</b> (unos US$ 0,05).<br><br>¿Estás seguro?", "Sí, pagar este look", "No, usar IA gratis");
+      if (!pagando) throw new Error("sin cupo este mes (elegiste no pagar)");
+    }
     const blob = await ia.generarPuter(yo, sel, t => est.textContent = t, fondoLook());
     mostrarResultadoIA(blob);
-    est.textContent = "¡Listo! Tu look hecho con Gemini.";
+    est.textContent = pagando ? "¡Listo! Tu look hecho con Gemini (pagado con tu saldo de Puter)." : "¡Listo! Tu look hecho con Gemini.";
     document.getElementById("btnPuter").textContent = "✨ Generar otra vez"; document.getElementById("iaPuter").hidden = false; document.getElementById("notaPuter").hidden = true;
   } catch (e) {
     if (e.message === "sin-cuenta") { document.getElementById("iaPuter").hidden = false; est.textContent = "Tocá ✨ Generar con Gemini y entrá con tu cuenta de Puter."; return; }
-    marcarSinCupo(e);
-    aviso(puterSinCupo() ? "Gemini no tiene cupo gratis este mes: uso otra IA gratis." : "Gemini no pudo esta vez. Pruebo con otra IA gratis.");
+    if (!/elegiste no pagar/.test(e.message)) marcarSinCupo(e);
+    if (puterPago() && /insufficient|fund|balance|402|saldo|credit|enough/i.test(String(e.message))) aviso("No tenés saldo cargado en Puter. Uso otra IA gratis.");
+    else aviso(puterSinCupo() ? "Gemini no tiene cupo gratis este mes: uso otra IA gratis." : "Gemini no pudo esta vez. Pruebo con otra IA gratis.");
+    setTimeout(ofrecerHF, 1500);
     try {
       const r = await ia.generarKontext(laminaActual || await ia.armarLamina(yo, sel), sel, t => est.textContent = t, yo);
       mostrarResultadoIA(r.blob);
@@ -1156,6 +1177,57 @@ async function correrPuter(yo, sel, forzar = false) {
       return;
     } catch (e2) { console.warn("IA gratis", e2); detalleIA(e2.fallas || [String(e2.message || e2)]); }
     correrHF(yo);
+  }
+}
+// Pregunta Sí/No en la hoja de abajo. Devuelve true si toca "Sí".
+function preguntar(titulo, texto, si, no) {
+  return new Promise(res => {
+    hojaPanel.innerHTML = `<h3>${titulo}</h3><p class="sub">${texto}</p><div class="fila-btn"><button id="pregNo">${no}</button><button class="pri" id="pregSi">${si}</button></div>`;
+    abrirHoja();
+    const fin = v => { cerrarHoja(); res(v); };
+    hoja.querySelector(".hoja-velo").addEventListener("click", () => res(false), { once: true });
+    document.getElementById("pregSi").onclick = () => fin(true);
+    document.getElementById("pregNo").onclick = () => fin(false);
+  });
+}
+// Saldo pago de Puter: apagado salvo que el usuario lo active. Aun activado, pregunta antes de cada look pago.
+const puterPago = () => localStorage.getItem("placard-puterPago") === "1";
+function pintarPago() {
+  const on = puterPago();
+  document.getElementById("pagoEstado").innerHTML = on ? "✅ <b>Activado.</b> Cuando se termine el cupo gratis, te pregunto antes de cada look si querés pagarlo." : "⛔ <b>Desactivado.</b> Nunca se usa saldo pago: sin cupo gratis, uso las IAs gratis.";
+  const b = document.getElementById("pagoBtn"); b.textContent = on ? "Desactivar" : "Activar saldo pago"; b.className = on ? "sec" : "guardar";
+}
+document.getElementById("pagoBtn").onclick = async () => {
+  if (puterPago()) { localStorage.removeItem("placard-puterPago"); pintarPago(); aviso("Saldo pago desactivado"); return; }
+  const ok = await preguntar("⚠️ ¿Activar saldo pago?", "Cuando se termine el cupo gratis del mes, Gemini podrá usar <b>plata que vos cargues en Puter</b> (unos US$ 0,05 por look).<br><br>• Vestite nunca cobra nada ni guarda tarjetas: el saldo se carga en la página de Puter.<br>• Antes de cada look pago te voy a preguntar.<br>• Lo podés desactivar cuando quieras.", "Sí, activar", "Cancelar");
+  if (ok) { localStorage.setItem("placard-puterPago", "1"); aviso("Saldo pago activado"); }
+  pintarPago();
+};
+document.getElementById("pagoCargar").onclick = async () => {
+  if (await preguntar("Cargar saldo en Puter", "Te abro la página de Puter. Ahí entrás con tu cuenta y en <b>Settings → Billing / Usage</b> cargás el monto que quieras. Lo que pagues es entre vos y Puter.", "Abrir Puter", "Cancelar")) window.open("https://puter.com/", "_blank");
+};
+pintarPago();
+// Cuenta gratis de Hugging Face (opcional): la clave queda solo en este celular
+function pintarHF() {
+  const c = localStorage.getItem("placard-hfClave");
+  document.getElementById("hfEstado").innerHTML = c ? `✅ <b>Conectada</b> (clave …${c.slice(-4)}). Qwen y FLUX usan tu cupo gratis diario.` : "Sin cuenta: uso el cupo chico sin cuenta.";
+  document.getElementById("hfClave").hidden = !!c;
+  const b = document.getElementById("hfGuardar"); b.textContent = c ? "Quitar" : "Guardar"; b.className = c ? "sec" : "guardar";
+}
+document.getElementById("hfGuardar").onclick = () => {
+  const inp = document.getElementById("hfClave");
+  if (localStorage.getItem("placard-hfClave")) { localStorage.removeItem("placard-hfClave"); pintarHF(); return; }
+  const v = inp.value.trim();
+  if (!/^hf_\w{10,}$/.test(v)) { aviso("La clave tiene que empezar con hf_"); return; }
+  localStorage.setItem("placard-hfClave", v); inp.value = ""; pintarHF(); aviso("¡Listo! Cuenta de Hugging Face conectada");
+};
+pintarHF();
+// Una sola vez: si tuvo que usar Qwen/FLUX y no tiene cuenta, le ofrezco configurarla
+async function ofrecerHF() {
+  if (localStorage.getItem("placard-hfClave") || localStorage.getItem("placard-hfOfrecido")) return;
+  localStorage.setItem("placard-hfOfrecido", "1");
+  if (await preguntar("🤗 ¿Más looks gratis por día?", "Gemini no tiene cupo y estoy usando otras IAs gratis, que dan poco por día sin cuenta.<br><br>Con una <b>cuenta gratis de Hugging Face</b> te dan más del doble y se renueva sola cada día. Se configura <b>una sola vez</b> (2 minutos, sin tarjeta).", "Configurar", "Ahora no")) {
+    const d = document.getElementById("hfBox"); d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 }
 // Fondo opcional para la imagen con Gemini ("" = liso)
