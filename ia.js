@@ -223,7 +223,7 @@ Keep the exact same person: same face, hair, skin tone, height and body shape, s
 const QWEN = ["linoyts/Qwen-Image-Edit-2509-Fast", "Qwen/Qwen-Image-Edit-2509"];
 const KONTEXT = ["black-forest-labs/FLUX.1-Kontext-Dev", "zerogpu-aoti/FLUX.1-Kontext-Dev"];
 const urls = x => !x ? [] : typeof x === "string" ? (/^(https?:|data:|blob:)/.test(x) ? [x] : []) : Array.isArray(x) ? x.flatMap(urls) : x.url ? [x.url] : x.image ? urls(x.image) : Object.values(x).flatMap(urls);
-async function correrEspacio(esp, ruta, datos, nombre, alEstado) {
+async function correrEspacio(esp, ruta, datos, nombre, alEstado, entrada = null) {
   const { Client } = await import(GRADIO);
   const app = await Client.connect(esp);
   const job = app.submit(ruta, datos);
@@ -232,9 +232,28 @@ async function correrEspacio(esp, ruta, datos, nombre, alEstado) {
       if (ev.stage === "error") throw new Error(ev.message || "error del servicio");
       if (ev.queue && ev.position != null) alEstado(`${nombre}: en cola, puesto ${ev.position + 1}…`);
     }
-    if (ev.type === "data") { const u = urls(ev.data[0]); if (u.length) return await (await fetch(u[u.length - 1])).blob(); throw new Error("respuesta sin imagen"); }
+    if (ev.type === "data") {
+      // Algunas devuelven [entrada, resultado]: me quedo con la que NO se parece a lo que mandé
+      for (const u of urls(ev.data[0]).reverse()) {
+        const b = await (await fetch(u)).blob().catch(() => null);
+        if (b && b.size > 1000 && !(entrada && await parecidas(b, entrada))) return b;
+      }
+      throw new Error("devolvió la misma imagen, sin cambios");
+    }
   }
   throw new Error("no llegó ninguna imagen");
+}
+async function huella(blob) {
+  const im = await createImageBitmap(blob), c = document.createElement("canvas"); c.width = c.height = 24;
+  const x = c.getContext("2d"); x.drawImage(im, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data, h = [];
+  for (let i = 0; i < d.length; i += 4) h.push((d[i] + d[i + 1] + d[i + 2]) / 3);
+  return { h, r: im.width / im.height };
+}
+async function parecidas(a, b) {
+  const [x, y] = await Promise.all([huella(a), huella(b)]);
+  if (Math.abs(x.r - y.r) > 0.08) return false;
+  let s = 0; for (let i = 0; i < x.h.length; i++) s += Math.abs(x.h[i] - y.h[i]);
+  return s / x.h.length < 14;
 }
 export async function generarKontext(lamina, prendas, alEstado = () => {}, fotoYo = null) {
   const { handle_file } = await import(GRADIO);
@@ -245,7 +264,7 @@ export async function generarKontext(lamina, prendas, alEstado = () => {}, fotoY
     for (const esp of QWEN) {
       try {
         alEstado("Probando con otra IA gratis (Qwen)… puede tardar un minuto.");
-        const blob = await correrEspacio(esp, "/infer", [imgs.map(b => ({ image: handle_file(b), caption: null })), prompt, 0, true, 1, 8, null, null, false], "Qwen", alEstado);
+        const blob = await correrEspacio(esp, "/infer", [imgs.map(b => ({ image: handle_file(b), caption: null })), prompt, 0, true, 1, 8, null, null, false], "Qwen", alEstado, imgs[0]);
         return { blob, servicio: "Qwen" };
       } catch (e) { fallas.push(`${esp}: ${e.message || e}`); }
     }
@@ -254,7 +273,7 @@ export async function generarKontext(lamina, prendas, alEstado = () => {}, fotoY
   for (const esp of KONTEXT) {
     try {
       alEstado("Probando con otra IA gratis (FLUX)… puede tardar un minuto.");
-      return { blob: await correrEspacio(esp, "/infer", [handle_file(lamina), prompt, 42, true, 2.5, 28], "FLUX", alEstado), servicio: "FLUX" };
+      return { blob: await correrEspacio(esp, "/infer", [handle_file(lamina), prompt, 42, true, 2.5, 28], "FLUX", alEstado, lamina), servicio: "FLUX" };
     } catch (e) { fallas.push(`${esp}: ${e.message || e}`); }
   }
   throw new Error(fallas.join(" · "));

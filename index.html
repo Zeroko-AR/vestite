@@ -1118,8 +1118,10 @@ async function probarAuto() {
 // Gemini adentro de la app (Puter). Si falla, prueba las IAs gratis de siempre.
 // Si Puter dijo "sin saldo", no lo vuelvo a intentar solo hasta el mes que viene (se renueva cada mes)
 const mesHoy = () => new Date().toISOString().slice(0, 7);
-const puterSinCupo = () => localStorage.getItem("placard-puterSinCupo") === mesHoy();
-const marcarSinCupo = e => { if (/insufficient|fund|balance|402|saldo|credit|upgrade|enough|cupo/i.test(String(e?.message || e))) localStorage.setItem("placard-puterSinCupo", mesHoy()); };
+// Cualquier falla de Gemini lo apaga por hoy; si fue por saldo, por todo el mes. El botón "Probar Gemini otra vez" lo fuerza igual.
+const diaHoy = () => new Date().toISOString().slice(0, 10);
+const puterSinCupo = () => { const v = localStorage.getItem("placard-puterSinCupo"); return v === mesHoy() || v === diaHoy(); };
+const marcarSinCupo = e => { const t = String(e?.message || e); if (/sin-cuenta/.test(t)) return; localStorage.setItem("placard-puterSinCupo", /insufficient|fund|balance|402|saldo|credit|upgrade|enough|cupo/i.test(t) ? mesHoy() : diaHoy()); };
 async function correrPuter(yo, sel, forzar = false) {
   const ia = await modIA, est = document.getElementById("estadoHF");
   document.getElementById("iaPuter").hidden = true;
