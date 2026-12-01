@@ -1333,7 +1333,7 @@ document.getElementById("gemAbrir").onclick = () => {
   // Todo dentro del mismo toque (Safari solo deja copiar y abrir apps durante el toque)
   let copiado;
   try {
-    const item = new ClipboardItem({ "image/png": iaMod.laminaConPedido(laminaActual) });
+    const item = new ClipboardItem({ "image/png": iaMod.laminaConPedido(laminaActual, Object.values(seleccion()).filter(p => p && p.frente)) });
     copiado = navigator.clipboard.write([item]);
   } catch (e) { copiado = Promise.reject(e); }
   const a = document.createElement("a"); a.href = "https://gemini.google.com/app"; a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove();

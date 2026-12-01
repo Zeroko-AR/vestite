@@ -26,9 +26,10 @@ export async function armarLamina(fotoYo, prendas) {
 }
 
 // Lámina con el pedido escrito arriba (para pegar en la app de Gemini: con la imagen sola ya entiende qué hacer)
-export async function laminaConPedido(lamina) {
+export async function laminaConPedido(lamina, prendas = []) {
   const im = await createImageBitmap(lamina);
-  const texto = "Generá una foto realista de esta persona (la de la izquierda), de cuerpo entero y de frente, usando exactamente las prendas de la derecha (mismos colores, estampados y detalles). Mantené su cara, cuerpo y pose. Fondo blanco liso.";
+  const nombres = prendas.map(p => p.nombre).filter(Boolean);
+  const texto = "Generá una foto realista de esta persona (la de la izquierda), de cuerpo entero y de frente, usando exactamente las prendas de la derecha (mismos colores, estampados, logos y marcas)." + (nombres.length ? ` Prendas: ${nombres.join(", ")}.` : "") + " Mantené su cara, cuerpo y pose. Fondo blanco liso.";
   const c = document.createElement("canvas"), W = im.width, fs = Math.round(W / 34), lh = Math.round(fs * 1.3);
   const x = c.getContext("2d"); x.font = `600 ${fs}px system-ui, sans-serif`;
   const lineas = []; let l = "";
@@ -232,7 +233,13 @@ function colorEn(hex) {
   const base = hh < 15 || hh >= 345 ? "red" : hh < 40 ? (l < 110 ? "brown" : "orange") : hh < 65 ? (l < 110 ? "olive" : "yellow") : hh < 160 ? "green" : hh < 200 ? "teal" : hh < 255 ? "blue" : hh < 290 ? "purple" : "pink";
   return (l < 70 ? "dark " : l > 190 ? "light " : "") + base;
 }
-const descEn = p => `${colorEn(p.color)} ${EN[p.tipo] || "garment"}`.trim();
+const MARCAS = ["nike", "adidas", "puma", "reebok", "vans", "converse", "new balance", "fila", "topper", "lacoste", "levi's", "levis", "tommy hilfiger", "tommy", "ralph lauren", "polo", "under armour", "jordan", "asics", "champion", "zara", "h&m", "uniqlo", "the north face", "north face", "columbia", "quiksilver", "billabong", "rip curl", "dc", "lakers", "boca", "river", "kappa", "umbro", "diadora", "le coq sportif", "salomon", "crocs", "timberland", "dr martens", "gucci", "louis vuitton", "calvin klein", "guess", "wrangler", "lee", "carhartt", "dickies", "supreme", "stussy", "new era"];
+const marcaDe = p => { const n = ` ${String(p.nombre || "").toLowerCase()} `; return MARCAS.find(m => n.includes(` ${m} `) || n.includes(` ${m},`)); };
+// Tipo y color en inglés + el nombre que le puso el usuario (respeta la marca si la escribió)
+const descEn = p => {
+  const base = `${colorEn(p.color)} ${EN[p.tipo] || "garment"}`.trim(), m = marcaDe(p);
+  return `${base}${p.nombre ? ` ("${p.nombre}")` : ""}${m ? `, it is ${m.replace(/\b\w/g, c => c.toUpperCase())} brand: keep the exact ${m.replace(/\b\w/g, c => c.toUpperCase())} logo and design` : ""}`;
+};
 function pedidoEn(prendas, dondeRopa) {
   const lista = prendas.map((p, i) => `${dondeRopa(i)}: ${descEn(p)}`).join("; ");
   return `Virtual try-on. Dress the person in exactly these items, copying each one faithfully (same color, print, logo, shape): ${lista}.
