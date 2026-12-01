@@ -70,6 +70,22 @@
   .est-fila { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #eef1f8; }
   .est-barra { height: 12px; margin: 7px 0; } .est-barra i { display: block; height: 100%; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
   .est-lista { color: #4a5878; }
+  .cajon-tot { display: flex; justify-content: space-around; background: var(--pri); color: #fff; border-radius: 18px; padding: 12px 6px; margin: 4px 0 6px; text-align: center; font-weight: 700; font-size: 13px; }
+  .cajon-tot b { display: block; font-size: 26px; line-height: 1.1; }
+  body.oscuro .cajon-tot { color: var(--sobre); }
+  .cajon-cat { display: flex; justify-content: space-between; align-items: center; margin: 14px 4px 4px; font-size: 15px; font-weight: 700; }
+  .cajon-cat button { border: 0; background: none; color: var(--pri); font: inherit; font-size: 14px; font-weight: 700; }
+  .cajon-it { display: flex; align-items: center; gap: 10px; background: var(--card, #fff); border-radius: 16px; margin: 6px 0; padding: 9px 12px; box-shadow: 0 2px 8px rgba(28,42,74,.08); }
+  .cajon-it .dot { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); flex: none; }
+  .cajon-it .nm { flex: 1; font-weight: 600; border: 0; background: none; text-align: left; font: inherit; color: inherit; padding: 4px 0; }
+  .cajon-it .cnt { display: flex; align-items: center; gap: 6px; } .cajon-it .cnt b { min-width: 24px; text-align: center; font-size: 18px; }
+  .cajon-it .cnt button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--f2); color: var(--pri); font-size: 20px; font-weight: 800; }
+  body.oscuro .cajon-it .cnt button { background: var(--card2); }
+  body.oscuro .cajon-it .dot { border-color: rgba(255,255,255,.35); }
+  .cajon-vacio { margin: 4px; font-size: 13px; opacity: .6; }
+  .colores-cajon { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+  .colores-cajon button { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(0,0,0,.12); }
+  .colores-cajon button[aria-pressed="true"] { outline: 3px solid var(--pri); outline-offset: 2px; }
   .valija-form { display: flex; flex-direction: column; gap: 10px; }
   .valija-form label { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
   .valija-form input { width: 70px; padding: 8px; border: 1.5px solid #c8d3ea; border-radius: 10px; font: inherit; text-align: center; }
@@ -161,7 +177,7 @@
                   padding: 14px 20px; font-size: 16px; color: #333; }
   .panel button[aria-current="page"] { background: #eee; font-weight: 600; }
   .vista[hidden] { display: none !important; }
-  #medidas, #perfilVista, #misOutfits, #calendario, #estadisticas, #valija, #deseos, #varias { flex: 1; overflow-y: auto; padding: 4px 16px 24px; }
+  #medidas, #perfilVista, #misOutfits, #calendario, #estadisticas, #valija, #deseos, #varias, #cajon { flex: 1; overflow-y: auto; padding: 4px 16px 24px; }
   #medidas p, #perfilVista p { font-size: 13px; color: #666; margin-bottom: 12px; }
   .campo { display: flex; align-items: center; justify-content: space-between; background: #fff;
            border: 1px solid #ddd; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
@@ -615,6 +631,7 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
   <button data-vista="app" aria-current="page">Vestite</button>
   <button data-vista="misprendas">Mis prendas</button>
   <button data-vista="misOutfits">Mis outfits</button>
+  <button data-vista="cajon">Cajón</button>
   <button data-vista="perfilVista">Perfil</button>
   <button data-vista="deseos">Lista de deseos</button>
   <button data-vista="valija">Valija</button>
@@ -714,6 +731,7 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
   <p class="aviso" id="deseoAviso"></p><div class="zona-pegar" id="deseoZona" contenteditable="true" hidden inputmode="none">Mantené apretado acá y tocá <b>Pegar</b></div>
   <div class="grilla" id="deseosLista"></div>
 </section>
+<section id="cajon" class="vista" hidden><div id="cajonCont"></div></section>
 <section id="valija" class="vista" hidden>
   <div class="pcard valija-form"><label>🗓 Días <input type="number" id="valDias" min="1" max="21" value="4" inputmode="numeric"></label>
     <div class="chips" id="valTemp"><button type="button" data-t="verano">☀️ Verano</button><button type="button" data-t="invierno">❄️ Invierno</button></div>
@@ -2080,7 +2098,59 @@ irA = function (vista, titulo) {
   if (vista === "valija") recargarPropias().then(pintarValija);
   if (vista === "deseos") { probandoDeseo = null; recargarPropias().then(pintarDeseos); }
   if (vista === "estadisticas") recargarPropias().then(pintarEstadisticas);
+  if (vista === "cajon") pintarCajon();
 };
+
+// ---------- Cajón: cuántos calzones y medias tenés (sin fotos) ----------
+let cajon = JSON.parse(localStorage.getItem("placard-cajon") || "[]");
+const guardarCajon = () => localStorage.setItem("placard-cajon", JSON.stringify(cajon));
+const catsCajon = () => perfil() === "mujer"
+  ? [["bombachas", "🩲", "Bombachas", "Bombachas"], ["corpinos", "👙", "Corpiños", "Corpiños"], ["medias", "🧦", "Medias", "Pares de medias"]]
+  : [["calzones", "🩲", "Calzones", "Calzones"], ["medias", "🧦", "Medias", "Pares de medias"]];
+const COLORES_CAJON = ["#222222", "#ffffff", "#9aa3b2", "#2b4c9b", "#7fb2ff", "#c0392b", "#f4a6c1", "#2e8b57", "#7a4a2a", "#e8d9b5", "#f1c40f", "#8e44ad"];
+function pintarCajon() {
+  const cont = document.getElementById("cajonCont"), cats = catsCajon();
+  const tot = id => cajon.filter(x => x.cat === id).reduce((a, x) => a + x.n, 0);
+  cont.innerHTML = `<div class="cajon-tot">${cats.map(([id, , , largo]) => `<div><b>${tot(id)}</b>${largo}</div>`).join("")}</div>`;
+  for (const [id, emo, nom] of cats) {
+    const h = document.createElement("div"); h.className = "cajon-cat"; h.innerHTML = `<span>${emo} ${nom}</span><button type="button">+ Agregar</button>`;
+    h.querySelector("button").onclick = () => hojaCajon({ id: Date.now().toString(36), cat: id, nombre: "", color: COLORES_CAJON[0], n: 1 }, true);
+    cont.appendChild(h);
+    const items = cajon.filter(x => x.cat === id);
+    if (!items.length) { const p = document.createElement("p"); p.className = "cajon-vacio"; p.textContent = "Todavía no cargaste ninguno. Tocá + Agregar."; cont.appendChild(p); }
+    for (const it of items) {
+      const r = document.createElement("div"); r.className = "cajon-it";
+      r.innerHTML = `<span class="dot"></span><button type="button" class="nm"></button><span class="cnt"><button type="button" aria-label="Uno menos">−</button><b></b><button type="button" aria-label="Uno más">+</button></span>`;
+      r.querySelector(".dot").style.background = it.color; r.querySelector(".nm").textContent = it.nombre; r.querySelector("b").textContent = it.n;
+      r.querySelector(".nm").onclick = () => hojaCajon(it, false);
+      const [menos, mas] = r.querySelectorAll(".cnt button");
+      menos.onclick = () => { if (it.n > 0) { it.n--; guardarCajon(); pintarCajon(); } };
+      mas.onclick = () => { it.n++; guardarCajon(); pintarCajon(); };
+      cont.appendChild(r);
+    }
+  }
+}
+function hojaCajon(it, nuevo) {
+  const cat = catsCajon().find(c => c[0] === it.cat) || ["", "", "Cajón"];
+  hojaPanel.innerHTML = `<h3>${nuevo ? "Agregar a " + cat[2] : "Editar"}</h3>
+    <label class="campo-d">Nombre<input id="cjNombre" maxlength="40" placeholder="${it.cat === "medias" ? "Ej. Soquetes blancos" : "Ej. Bóxer negro"}"></label>
+    <p class="sub">Color</p><div class="colores-cajon" id="cjColores"></div>
+    <label class="campo-d">Cantidad<input id="cjN" type="number" min="0" max="99" inputmode="numeric"></label>
+    <div class="fila-btn">${nuevo ? '<button id="cjCancelar">Cancelar</button>' : '<button id="cjBorrar">Borrar</button>'}<button class="pri" id="cjOk">Guardar</button></div>`;
+  const $ = id => document.getElementById(id);
+  let color = it.color;
+  for (const c of COLORES_CAJON) { const b = document.createElement("button"); b.type = "button"; b.style.background = c; b.onclick = () => { color = c; pinta(); }; $("cjColores").appendChild(b); }
+  const pinta = () => $("cjColores").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(COLORES_CAJON[i] === color)));
+  pinta(); $("cjNombre").value = it.nombre; $("cjN").value = it.n;
+  if (nuevo) $("cjCancelar").onclick = () => cerrarHoja();
+  else $("cjBorrar").onclick = e => { if (!e.target.dataset.seguro) { e.target.dataset.seguro = 1; e.target.textContent = "¿Seguro?"; return; } cajon = cajon.filter(x => x !== it); guardarCajon(); cerrarHoja(); pintarCajon(); };
+  $("cjOk").onclick = () => {
+    Object.assign(it, { nombre: $("cjNombre").value.trim() || cat[2].replace(/s$/, ""), color, n: Math.max(0, Math.min(99, parseInt($("cjN").value) || 0)) });
+    if (nuevo) cajon.push(it);
+    guardarCajon(); cerrarHoja(); pintarCajon();
+  };
+  abrirHoja();
+}
 
 // ---------- Calendario: los looks que usaste, completos, con el día ----------
 function pintarCalendario() {
