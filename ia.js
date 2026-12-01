@@ -284,6 +284,22 @@ async function distancia(a, b) {
   let s = 0; for (let i = 0; i < x.h.length; i++) s += Math.abs(x.h[i] - y.h[i]);
   return s / x.h.length;
 }
+// FLUX a veces viste a la persona pero deja las prendas sueltas a la derecha (como en la lámina).
+// Si el resultado tiene la misma forma que la lámina, me quedo solo con la columna de la persona.
+// Si además la persona quedó igual que en la lámina, es que no la vistió: lo descarto.
+async function soloPersona(res, lamina) {
+  const [a, b] = await Promise.all([createImageBitmap(res), createImageBitmap(lamina)]);
+  if (Math.abs(a.width / a.height - b.width / b.height) > 0.15) return res; // ya es solo la persona
+  const f = Math.min(0.9, Math.max(0.2, (b.width - 760) / b.width)); // ancho de la columna de la persona (ver armarLamina)
+  const corta = async (im, nombre) => {
+    const c = document.createElement("canvas"); c.width = Math.round(im.width * f); c.height = im.height;
+    c.getContext("2d").drawImage(im, 0, 0); return new Promise(ok => c.toBlob(ok, nombre === "png" ? "image/png" : "image/jpeg", 0.92));
+  };
+  const [pRes, pLam] = await Promise.all([corta(a, "png"), corta(b)]);
+  const d = await distancia(pRes, pLam);
+  if (d < 6) throw new Error(`no cambió la ropa de la persona (dif ${d.toFixed(0)})`);
+  return pRes;
+}
 export async function generarKontext(lamina, prendas, alEstado = () => {}, fotoYo = null) {
   const { handle_file } = await import(GRADIO);
   const fallas = [];
@@ -302,7 +318,8 @@ export async function generarKontext(lamina, prendas, alEstado = () => {}, fotoY
   for (const esp of KONTEXT) {
     try {
       alEstado("Probando con otra IA gratis (FLUX)… puede tardar un minuto.");
-      return { blob: await correrEspacio(esp, "/infer", [handle_file(lamina), prompt, 42, true, 2.5, 28], "FLUX", alEstado, lamina), servicio: "FLUX", fallas };
+      const crudo = await correrEspacio(esp, "/infer", [handle_file(lamina), prompt, 42, true, 2.5, 28], "FLUX", alEstado, lamina);
+      return { blob: await soloPersona(crudo, lamina), servicio: "FLUX", fallas };
     } catch (e) { fallas.push(`FLUX (${esp.split("/")[0]}): ${e.message || e}`); }
   }
   const err = new Error("ninguna IA gratis pudo"); err.fallas = fallas; throw err;
