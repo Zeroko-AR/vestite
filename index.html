@@ -364,6 +364,17 @@
   .chips.filtros::-webkit-scrollbar { display: none; }
   .chips.filtros button { white-space: nowrap; padding: 5px 10px; font-size: 13px; }
   .outfit .cor { position: absolute; top: 4px; left: 8px; color: #ff4d6d; font-size: 14px; }
+  .acc-look { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 2px 16px 4px; }
+  .acc-look[hidden] { display: none; }
+  .acc-cuadro { position: relative; width: 52px; height: 52px; border-radius: 14px; border: 0; background: var(--card, #fff); box-shadow: 0 2px 8px rgba(28,42,74,.12); padding: 4px; }
+  .acc-cuadro img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(1px 2px 2px rgba(0,0,0,.25)); }
+  .acc-cuadro span { position: absolute; top: -5px; right: -5px; width: 18px; height: 18px; border-radius: 50%; background: var(--texto); color: #fff; font-size: 12px; line-height: 18px; }
+  .acc-cuadro.acc-mas { width: auto; min-width: 52px; padding: 0 12px; border: 2px dashed var(--pri); background: transparent; box-shadow: none; color: var(--pri); font: inherit; font-weight: 700; font-size: 22px; }
+  .grilla-acc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 12px; max-height: 50vh; overflow-y: auto; }
+  .grilla-acc button { border: 2px solid transparent; border-radius: 14px; background: var(--f2); padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; font: inherit; color: inherit; }
+  body.oscuro .grilla-acc button { background: var(--card2); }
+  .grilla-acc button[aria-pressed="true"] { border-color: var(--pri); }
+  .grilla-acc img { width: 100%; height: 70px; object-fit: contain; } .grilla-acc small { font-size: 11px; }
   .barra-info { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 2px 16px 0; }
   .pill { border: 1.5px solid color-mix(in srgb, var(--sec) 60%, #fff); background: rgba(255,255,255,.85); color: var(--texto); border-radius: 16px; padding: 5px 12px; font-size: 13px; font-weight: 600; }
   .pill.fuerte { background: var(--sec); border-color: var(--sec); color: #fff; }
@@ -832,6 +843,7 @@ app.innerHTML = `<div class="banner" id="bannerCopia" hidden><span>Hace rato que
   <div class="nota-sugerencia" id="notaSugerencia" hidden></div>
   <div class="temporadas" id="temporadas" role="group" aria-label="Temporada"><button data-t="verano">☀️ Verano</button><button data-t="invierno">❄️ Invierno</button></div>
   <div id="collage"></div>
+  <div class="acc-look" id="accLook" hidden></div>
   <div class="barra-info"><button class="pill alerta" id="choque" hidden>⚠ Colores que chocan</button><button class="pill alerta" id="deporte" hidden>⚽ Va con ropa de deporte</button><button class="pill fuerte" id="sugerir">✨ Sugerime</button></div>
   <div class="acciones"><button id="guardarOutfit" class="probar">Guardar look</button>
   <button id="probarIA" class="probar">Probármelo con IA</button></div>`;
@@ -839,7 +851,7 @@ app.innerHTML = `<div class="banner" id="bannerCopia" hidden><span>Hace rato que
 const indice = JSON.parse(localStorage.getItem("placard-indice") || "{}");
 const grupoDe = slot => null;
 // Temporada: cada prenda es de verano, de invierno o de todo el año; el switch de arriba filtra todo el placard.
-const TEMP_TIPO = { gorro: "invierno", sombrero: "verano", musculosa: "verano", top: "verano", camisa: "todo", buzo: "invierno", sweater: "invierno", cardigan: "invierno", campera: "invierno", camperon: "invierno", tapado: "invierno", short: "verano", bermuda: "verano", pollera: "verano", malla: "verano", bikini: "verano", jean: "todo", pantalon: "invierno", jogging: "invierno", calzas: "invierno", ojotas: "verano", sandalias: "verano", borcegos: "invierno", botas: "invierno", gorra: "todo", vincha: "todo", zapatillas: "todo", zapatos: "todo", chatitas: "todo", tacos: "todo", remera: "verano", chomba: "verano", blusa: "verano", body: "verano", vestido: "verano" };
+const TEMP_TIPO = { gorro: "invierno", sombrero: "verano", musculosa: "verano", top: "verano", camisa: "todo", buzo: "invierno", sweater: "invierno", cardigan: "invierno", campera: "invierno", camperon: "invierno", tapado: "invierno", short: "verano", bermuda: "verano", pollera: "verano", malla: "verano", bikini: "verano", jean: "todo", pantalon: "invierno", jogging: "invierno", calzas: "invierno", ojotas: "verano", sandalias: "verano", borcegos: "invierno", botas: "invierno", gorra: "todo", vincha: "todo", zapatillas: "todo", zapatos: "todo", chatitas: "todo", tacos: "todo", bufanda: "invierno", guantes: "invierno", remera: "verano", chomba: "verano", blusa: "verano", body: "verano", vestido: "verano" };
 const TEMP_GRUPO = { remeras: "verano", abrigos: "invierno", verano: "verano", invierno: "invierno" };
 const TEMP_EJEMPLO = { "Gorro de lana": "invierno", "Buzo gris": "invierno", "Campera de jean": "invierno", "Jogging": "invierno", "Borcegos": "invierno", "Remera blanca": "verano", "Remera estampada": "verano", "Musculosa": "verano", "Short": "verano", "Bermuda": "verano", "Malla": "verano", "Ojotas": "verano" };
 const temporadaDe = p => p.temporada || TEMP_TIPO[p.tipo] || (p.tipo ? null : TEMP_EJEMPLO[p.nombre]) || TEMP_GRUPO[p.grupo] || "todo";
@@ -1017,7 +1029,7 @@ function pintarFila(slot) {
 }
 let ILUS = null;
 import("./ilustraciones.js").then(m => { ILUS = m.ILUSTRACIONES; pintarCollage(); });
-function pintarCollage() { for (const slot of SLOTS) pintarFila(slot); marcarCompleta(); }
+function pintarCollage() { for (const slot of SLOTS) pintarFila(slot); marcarCompleta(); pintarAcc(); }
 // Si en el torso hay un vestido, la fila de piernas queda atenuada
 function marcarCompleta() {
   const t = seleccion().torso;
@@ -1028,7 +1040,41 @@ pintarCollage();
 function seleccion() {
   const sel = {};
   for (const slot of SLOTS) { const items = itemsDe(slot); sel[slot.id] = items[(indice[claveIdx(slot)] || 0) % items.length]; }
+  accDelLook().forEach((p, i) => sel["acc" + i] = p);
   return sel;
+}
+// ---------- Accesorios: varios por look (reloj, mochila, bufanda…) ----------
+var accLook = JSON.parse(localStorage.getItem("placard-accLook") || "[]");
+function guardarAcc() { localStorage.setItem("placard-accLook", JSON.stringify(accLook)); }
+function ACCESORIOS() { return (typeof PROPIAS === "undefined" ? [] : PROPIAS).filter(p => p.slot === "accesorio"); }
+function accDelLook() { return (accLook || []).map(id => ACCESORIOS().find(p => p.id === id)).filter(Boolean); }
+function accDeOutfit(o) { return Object.entries(o.prendas || {}).filter(([k]) => k.startsWith("acc")).map(([, id]) => id).filter(Boolean); }
+function ponerAccDe(o) { accLook = accDeOutfit(o); guardarAcc(); pintarAcc(); }
+function pintarAcc() {
+  const f = document.getElementById("accLook"); if (!f) return;
+  const todos = ACCESORIOS();
+  f.hidden = !todos.length; f.innerHTML = "";
+  for (const p of accDelLook()) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "acc-cuadro"; b.title = p.nombre;
+    b.innerHTML = `<img alt=""><span>×</span>`; b.querySelector("img").src = urlDe(p); b.querySelector("img").alt = p.nombre;
+    b.onclick = () => { accLook = accLook.filter(id => id !== p.id); guardarAcc(); pintarAcc(); if (window.__extras) revisarColores(); };
+    f.appendChild(b);
+  }
+  const mas = document.createElement("button"); mas.type = "button"; mas.className = "acc-cuadro acc-mas"; mas.textContent = (accLook || []).length ? "+" : "+ Accesorio";
+  mas.onclick = hojaAcc; f.appendChild(mas);
+}
+function hojaAcc() {
+  hojaPanel.innerHTML = `<h3>Accesorios del look</h3><p class="sub">Tocá los que quieras sumar. Podés elegir varios.</p><div class="grilla-acc" id="accGrilla"></div><div class="fila-btn"><button class="pri" id="accOk">Listo</button></div>`;
+  const g = document.getElementById("accGrilla");
+  for (const p of ACCESORIOS()) {
+    const b = document.createElement("button"); b.type = "button"; b.innerHTML = `<img alt=""><small></small>`;
+    b.querySelector("img").src = urlDe(p); b.querySelector("small").textContent = p.nombre;
+    const pinta = () => b.setAttribute("aria-pressed", String((accLook || []).includes(p.id)));
+    b.onclick = () => { accLook = accLook.includes(p.id) ? accLook.filter(id => id !== p.id) : [...accLook, p.id]; guardarAcc(); pinta(); pintarAcc(); };
+    pinta(); g.appendChild(b);
+  }
+  document.getElementById("accOk").onclick = () => { cerrarHoja(); if (window.__extras) revisarColores(); };
+  abrirHoja();
 }
 let laminaActual = null, textoActual = "", resultadoBlob = null;
 // "Probármelo con IA" en un toque: prueba sola las IAs gratis; si fallan, ofrece Gemini.
@@ -1249,7 +1295,7 @@ function pintarOutfits() {
         indice[claveIdx(slot)] = i >= 0 ? i : 0;
         filas[slot.id].querySelectorAll(".switch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.grupo === grupoDe(slot))));
       }
-      guardarIndice(); irA("app", "Vestite"); pintarCollage();
+      guardarIndice(); ponerAccDe(o); irA("app", "Vestite"); pintarCollage();
     };
     cont.appendChild(t);
   }
@@ -1552,7 +1598,7 @@ async function recargarPropias() {
   pintarCollage();
 }
 recargarPropias();
-const NOMBRE_SLOT = { cabeza: "Cabeza", torso: "Torso", piernas: "Piernas", calzado: "Calzado" };
+const NOMBRE_SLOT = { cabeza: "Cabeza", torso: "Torso", piernas: "Piernas", calzado: "Calzado", accesorio: "Accesorios" };
 const NOMBRE_GRUPO = { remeras: "remeras", abrigos: "abrigos", verano: "verano", invierno: "invierno" };
 // Mis prendas: grilla con filtros por zona y color, orden por uso
 let filtroZona = "todo", filtroColor = null;
@@ -1565,7 +1611,7 @@ async function pintarLista() {
   if (!hay) { cont.innerHTML = `<p class="vacio">Todavía no cargaste prendas. Tocá + arriba a la derecha.</p>`; return; }
   // Zonas
   fz.innerHTML = "";
-  for (const [id, nom] of [["todo", "Todo"], ...SLOTS.map(sl => [sl.id, NOMBRE_SLOT[sl.id]])]) {
+  for (const [id, nom] of [["todo", "Todo"], ...SLOTS.map(sl => [sl.id, NOMBRE_SLOT[sl.id]]), ["accesorio", "Accesorios"]]) {
     if (id !== "todo" && !PROPIAS.some(p => p.slot === id)) continue;
     const b = document.createElement("button"); b.type = "button"; b.textContent = nom;
     b.setAttribute("aria-pressed", String(filtroZona === id));
@@ -2062,7 +2108,7 @@ function ponerOutfit(o) {
     indice[claveIdx(slot)] = i >= 0 ? i : 0;
     filas[slot.id].querySelectorAll(".switch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.grupo === grupoDe(slot))));
   }
-  guardarIndice(); irA("app", "Vestite"); pintarCollage();
+  ponerAccDe(o); guardarIndice(); irA("app", "Vestite"); pintarCollage();
 }
 // Tarjeta "Mis outfits" en Perfil, con filtros por estilo
 let filtroOutfit = "Todos";
@@ -2118,8 +2164,8 @@ irA = function (vista, titulo) {
 let cajon = JSON.parse(localStorage.getItem("placard-cajon") || "[]");
 const guardarCajon = () => localStorage.setItem("placard-cajon", JSON.stringify(cajon));
 const catsCajon = () => perfil() === "mujer"
-  ? [["bombachas", "🩲", "Bombachas", "Bombachas"], ["corpinos", "👙", "Corpiños", "Corpiños"], ["medias", "🧦", "Medias", "Pares de medias"]]
-  : [["calzones", "🩲", "Calzones", "Calzones"], ["medias", "🧦", "Medias", "Pares de medias"]];
+  ? [["bombachas", "🩲", "Ropa interior", "Ropa interior"], ["corpinos", "👙", "Corpiños", "Corpiños"], ["medias", "🧦", "Medias", "Pares de medias"]]
+  : [["calzones", "🩲", "Ropa interior", "Ropa interior"], ["medias", "🧦", "Medias", "Pares de medias"]];
 const COLORES_CAJON = ["#222222", "#ffffff", "#9aa3b2", "#2b4c9b", "#7fb2ff", "#c0392b", "#f4a6c1", "#2e8b57", "#7a4a2a", "#e8d9b5", "#f1c40f", "#8e44ad"];
 function pintarCajon() {
   const cont = document.getElementById("cajonCont"), cats = catsCajon();
@@ -2146,7 +2192,7 @@ function pintarCajon() {
 function hojaCajon(it, nuevo) {
   const cat = catsCajon().find(c => c[0] === it.cat) || ["", "", "Cajón"];
   hojaPanel.innerHTML = `<h3>${nuevo ? "Agregar a " + cat[2] : "Editar"}</h3>
-    <label class="campo-d">Nombre<input id="cjNombre" maxlength="40" placeholder="${it.cat === "medias" ? "Ej. Soquetes blancos" : "Ej. Bóxer negro"}"></label>
+    <label class="campo-d">Nombre<input id="cjNombre" maxlength="40" placeholder="${{ medias: "Ej. Soquetes blancos", bombachas: "Ej. Tanga negra", corpinos: "Ej. Corpiño deportivo" }[it.cat] || "Ej. Bóxer negro"}"></label>
     <p class="sub">Color</p><div class="colores-cajon" id="cjColores"></div>
     <label class="campo-d">Cantidad<input id="cjN" type="number" min="0" max="99" inputmode="numeric"></label>
     <div class="fila-btn">${nuevo ? '<button id="cjCancelar">Cancelar</button>' : '<button id="cjBorrar">Borrar</button>'}<button class="pri" id="cjOk">Guardar</button></div>`;
@@ -2158,7 +2204,7 @@ function hojaCajon(it, nuevo) {
   if (nuevo) $("cjCancelar").onclick = () => cerrarHoja();
   else $("cjBorrar").onclick = e => { if (!e.target.dataset.seguro) { e.target.dataset.seguro = 1; e.target.textContent = "¿Seguro?"; return; } cajon = cajon.filter(x => x !== it); guardarCajon(); cerrarHoja(); pintarCajon(); };
   $("cjOk").onclick = () => {
-    Object.assign(it, { nombre: $("cjNombre").value.trim() || cat[2].replace(/s$/, ""), color, n: Math.max(0, Math.min(99, parseInt($("cjN").value) || 0)) });
+    Object.assign(it, { nombre: $("cjNombre").value.trim() || { calzones: "Ropa interior", bombachas: "Ropa interior", corpinos: "Corpiño", medias: "Medias" }[it.cat], color, n: Math.max(0, Math.min(99, parseInt($("cjN").value) || 0)) });
     if (nuevo) cajon.push(it);
     guardarCajon(); cerrarHoja(); pintarCajon();
   };
