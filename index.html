@@ -371,7 +371,7 @@
   /* iPhone: con letra de 16px o más no hace zoom al tocar un casillero */
   @supports (-webkit-touch-callout: none) { input:not([type=range]):not([type=checkbox]):not([type=radio]), select, textarea, [contenteditable] { font-size: max(16px, 1em) !important; } }
   .fila-ia input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid #ccd; font: inherit; } .pasos-hf { padding-left: 20px; margin: 6px 0; } .pasos-hf li { margin: 4px 0; }
-  .gem-app { margin: 10px 0; } .pago-card { border: 1px dashed #9aa7c7; border-radius: 14px; padding: 10px 12px; margin: 18px 0 6px; font-size: 14px; } .pago-card p { margin: 0 0 8px; line-height: 1.4; } .pago-card .sec { color: #111; font-weight: 700; border: 1.5px solid #555; } .pasos-pago { padding-left: 22px; margin: 6px 0; line-height: 1.45; } .pasos-pago li { margin: 6px 0; } .ancho-f { width: 100%; margin-top: 8px; } .gem-tit { font-weight: 700; margin: 0 0 4px; } .gem-pasos { padding-left: 22px; margin: 6px 0 10px; font-size: 15px; line-height: 1.45; color: var(--texto); } .gem-pasos li { margin: 6px 0; } .gem-app .ancho { width: 100%; margin-bottom: 8px; } .gem-aviso { font-size: 14px; color: #b3261e; margin: 6px 0 0; min-height: 0; } .gem-tit { font-size: 16px; }
+  .gem-app { margin: 10px 0; } .pago-card { border: 1px dashed #9aa7c7; border-radius: 14px; padding: 10px 12px; margin: 18px 0 6px; font-size: 14px; } .pago-card p { margin: 0 0 8px; line-height: 1.4; } .pago-card .sec { color: #111; font-weight: 700; border: 1.5px solid #555; } #gooBox .nota { color: #222; } .pasos-pago { padding-left: 22px; margin: 6px 0; line-height: 1.45; } .pasos-pago li { margin: 6px 0; } .ancho-f { width: 100%; margin-top: 8px; } .gem-tit { font-weight: 700; margin: 0 0 4px; } .gem-pasos { padding-left: 22px; margin: 6px 0 10px; font-size: 15px; line-height: 1.45; color: var(--texto); } .gem-pasos li { margin: 6px 0; } .gem-app .ancho { width: 100%; margin-bottom: 8px; } .gem-aviso { font-size: 14px; color: #b3261e; margin: 6px 0 0; min-height: 0; } .gem-tit { font-size: 16px; }
   @keyframes latido { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } } .latido { animation: latido .9s ease-in-out 4; box-shadow: 0 0 0 3px #f5c542; }
   .ia-detalle { font-size: 12px; opacity: .75; margin: 4px 0; } .ia-detalle p { margin: 4px 0; word-break: break-word; }
   .acc-look { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 2px 16px 4px; }
@@ -743,6 +743,13 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
       <div class="fila-ia"><input type="password" id="hfClave" placeholder="hf_…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="guardar" id="hfGuardar">Guardar</button></div>
       <p class="nota" id="hfEstado"></p>
     </details>
+    <details class="otras-ia" id="gooBox"><summary>🔑 Looks adentro de la app con tu clave de Google <small>(pago por look)</small> <span class="flechita">▾</span></summary>
+      <p class="nota">Opcional. Con tu propia clave de Google, Gemini hace el look <b>adentro de Vestite</b>. Se paga <b>solo lo que usás</b>: unos <b>US$ 0,04 por look</b>, sin abono mensual. Google te cobra a fin de mes en tu tarjeta. <b>Vestite nunca genera sola</b>: te pregunta antes de cada look.</p>
+      <ol class="nota pasos-hf"><li>Entrá a <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com</a> con tu cuenta de Google.</li><li>Tocá <b>Create API key</b>.</li><li>Tocá <b>Set up billing</b> y cargá una tarjeta (sin esto, Google no hace imágenes y no se cobra nada).</li><li>Recomendado: en Google Cloud, <b>Billing ➜ Budgets &amp; alerts</b>, poné un aviso de <b>US$ 2 por mes</b>. Te avisa por mail, pero <b>no frena</b> el gasto.</li><li>Copiá la clave (empieza con <b>AIza</b>) y pegala acá. Queda guardada <b>solo en tu celu</b>.</li></ol>
+      <div class="fila-ia"><input type="password" id="gooClave" placeholder="AIza…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="guardar" id="gooGuardar">Guardar</button></div>
+      <p class="nota" id="gooEstado"></p>
+      <button class="guardar ancho-f" id="gooLook" hidden>🔑 Hacer este look con Google</button>
+    </details>
     <p class="aviso" id="avisoIA"></p>
     <p class="nota">Tu foto y las prendas se mandan a la IA (Gemini vía Puter, o servicios gratis) solo para generar la imagen.</p>
     <div class="pago-card" id="pagoCard" hidden>
@@ -773,6 +780,7 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
 <section id="valija" class="vista" hidden>
   <div class="pcard valija-form"><label>🗓 Días <input type="number" id="valDias" min="1" max="21" value="4" inputmode="numeric"></label>
     <div class="chips" id="valTemp"><button type="button" data-t="verano">☀️ Verano</button><button type="button" data-t="invierno">❄️ Invierno</button></div>
+    <div class="chips" id="valLava"><button type="button" data-l="1">🧺 Puedo lavar ropa</button><button type="button" data-l="0">🚫 No puedo lavar</button></div>
     <button class="pri" id="valArmar">Armar valija</button></div>
   <div id="valResultado"></div>
 </section>
@@ -1236,6 +1244,35 @@ document.getElementById("hfGuardar").onclick = () => {
   localStorage.setItem("placard-hfClave", v); inp.value = ""; pintarHF(); aviso("¡Listo! Cuenta de Hugging Face conectada");
 };
 pintarHF();
+// Clave propia de Google (API de Gemini, pago por look). Nunca genera sola: se toca y se confirma cada vez.
+function pintarGoo() {
+  const c = localStorage.getItem("placard-gooClave");
+  document.getElementById("gooEstado").innerHTML = c ? `✅ <b>Clave guardada</b> (…${c.slice(-4)}). Cada look sale unos <b>US$ 0,04</b>.` : "";
+  document.getElementById("gooClave").hidden = !!c;
+  const b = document.getElementById("gooGuardar"); b.textContent = c ? "Quitar clave" : "Guardar"; b.className = c ? "sec" : "guardar";
+  document.getElementById("gooLook").hidden = !c;
+}
+document.getElementById("gooGuardar").onclick = () => {
+  const inp = document.getElementById("gooClave");
+  if (localStorage.getItem("placard-gooClave")) { localStorage.removeItem("placard-gooClave"); pintarGoo(); return; }
+  const v = inp.value.trim();
+  if (!/^AIza[\w-]{20,}$/.test(v)) { aviso("La clave tiene que empezar con AIza"); return; }
+  localStorage.setItem("placard-gooClave", v); inp.value = ""; pintarGoo(); aviso("¡Listo! Clave de Google guardada");
+};
+document.getElementById("gooLook").onclick = async () => {
+  const clave = localStorage.getItem("placard-gooClave"); if (!clave) return;
+  const ok = await preguntar("🔑 ¿Hacer este look con Google?", "Google te va a cobrar unos <b>US$ 0,04</b> en tu tarjeta por este look.<br><br>Si Google no devuelve la imagen, <b>no se cobra</b>.", "Sí, hacer el look", "Cancelar");
+  if (!ok) return;
+  const ia = await modIA, est = document.getElementById("estadoHF"), b = document.getElementById("gooLook");
+  b.disabled = true;
+  try {
+    const blob = await ia.generarGoogle(clave, await (await modP).leerAjuste("miFoto"), Object.values(seleccion()).filter(p => p && p.frente), t => est.textContent = t, fondoLook());
+    mostrarResultadoIA(blob); est.textContent = "¡Listo! Tu look hecho con Google Gemini.";
+    document.getElementById("resultadoHF").scrollIntoView({ behavior: "smooth", block: "center" });
+  } catch (e) { est.textContent = e.message || String(e); est.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  finally { b.disabled = false; }
+};
+pintarGoo();
 // Una sola vez: si tuvo que usar Qwen/FLUX y no tiene cuenta, le ofrezco configurarla
 async function ofrecerHF() {
   if (localStorage.getItem("placard-hfClave") || localStorage.getItem("placard-hfOfrecido")) return;
@@ -2580,16 +2617,17 @@ async function nuevoDeseo2(file) {
 
 // ---------- Valija: pocos outfits para todo el viaje (se lava ropa) y lista para tildar ----------
 let valija = JSON.parse(localStorage.getItem("placard-valija") || "null");
-let valTemp = null;
+let valTemp = null, valLava = null;
 const guardarValija = () => localStorage.setItem("placard-valija", JSON.stringify(valija));
-function armarValija(dias, temp) {
+function armarValija(dias, temp, lava = true) {
   const ok = p => !p.prestada && !esExclusiva(p) && (temporadaDe(p) === "todo" || temporadaDe(p) === temp);
   const fav = new Set(outfits.filter(o => o.fav).flatMap(o => Object.values(o.prendas)));
   const orden = (a, b) => (fav.has(b.id) - fav.has(a.id)) || (vecesUsada(b.id) - vecesUsada(a.id));
   const de = z => PROPIAS.filter(p => p.slot === z && ok(p) && p.tipo !== "vestido").sort(orden);
-  // Se lava ropa en el viaje: 2 outfits cada 5 días (mínimo 2), no uno por día
-  const nLooks = Math.max(2, Math.ceil(dias / 5) * 2);
-  const cuantos = { torso: nLooks, piernas: Math.max(1, Math.ceil(nLooks / 2)), calzado: dias > 10 ? 2 : 1, cabeza: 1 };
+  // Si lava ropa en el viaje: 2 outfits cada 5 días (mínimo 2). Si no: un look por día, como antes.
+  const nLooks = lava ? Math.max(2, Math.ceil(dias / 5) * 2) : dias;
+  const cuantos = lava ? { torso: nLooks, piernas: Math.max(1, Math.ceil(nLooks / 2)), calzado: dias > 10 ? 2 : 1, cabeza: 1 }
+    : { torso: Math.min(dias, Math.max(2, Math.ceil(dias * 0.75))), piernas: Math.max(1, Math.ceil(dias / 2.5)), calzado: dias > 5 ? 2 : 1, cabeza: 1 };
   const elegidas = {};
   for (const z of ["torso", "piernas", "calzado", "cabeza"]) elegidas[z] = de(z).slice(0, cuantos[z]);
   const looks = [];
@@ -2601,11 +2639,13 @@ function armarValija(dias, temp) {
     looks.push({ torso: t?.id || null, piernas: pi?.id || null, calzado: elegidas.calzado[d % (elegidas.calzado.length || 1)]?.id || null, cabeza: d % 2 && elegidas.cabeza[0] ? elegidas.cabeza[0].id : null });
   }
   const ids = Object.values(elegidas).flat().map(p => p.id);
-  valija = { dias, temp, prendas: ids, looks, listo: {} }; guardarValija();
+  valija = { dias, temp, lava, prendas: ids, looks, listo: {} }; guardarValija();
 }
 function pintarValija() {
   valTemp ||= valija?.temp || temporada();
   document.querySelectorAll("#valTemp button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === valTemp)));
+  if (valLava === null) valLava = valija ? valija.lava !== false : true;
+  document.querySelectorAll("#valLava button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.l === "1") === valLava)));
   if (valija) document.getElementById("valDias").value = valija.dias;
   const r = document.getElementById("valResultado"), porId = Object.fromEntries(PROPIAS.map(p => [p.id, p]));
   if (!valija) { r.innerHTML = `<p class="vacio">Elegí cuántos días viajás y la temporada, y te armo qué llevar.</p>`; return; }
@@ -2613,7 +2653,7 @@ function pintarValija() {
   if (!prendas.length) { r.innerHTML = `<p class="vacio">No tenés prendas cargadas de esa temporada.</p>`; return; }
   const n = prendas.filter(p => valija.listo[p.id]).length;
   r.innerHTML = `<div class="pcard"><h3>Qué llevar · ${n} de ${prendas.length} en la valija</h3><div id="valLista"></div></div>
-    <div class="pcard"><h3>Outfits para el viaje</h3><p class="nota">${valija.looks.length} outfits para ${valija.dias} ${valija.dias === 1 ? "día" : "días"}: 2 cada 5 días, porque lavás ropa en el viaje.</p><div class="val-looks" id="valLooks"></div></div>`;
+    ${valija.lava === false ? `<div class="pcard"><h3>Un look para cada día</h3>` : `<div class="pcard"><h3>Outfits para el viaje</h3><p class="nota">${valija.looks.length} outfits para ${valija.dias} ${valija.dias === 1 ? "día" : "días"}: 2 cada 5 días, porque lavás ropa en el viaje.</p>`}<div class="val-looks" id="valLooks"></div></div>`;
   const lista = document.getElementById("valLista");
   for (const p of prendas) {
     const f = document.createElement("label"); f.className = "val-item" + (valija.listo[p.id] ? " listo" : "");
@@ -2624,15 +2664,16 @@ function pintarValija() {
   }
   const lk = document.getElementById("valLooks");
   valija.looks.forEach((l, i) => {
-    const c = document.createElement("div"); c.className = "val-dia"; c.innerHTML = `<small>Outfit ${i + 1}</small>`;
+    const c = document.createElement("div"); c.className = "val-dia"; c.innerHTML = `<small>${valija.lava === false ? "Día" : "Outfit"} ${i + 1}</small>`;
     for (const z of ["cabeza", "torso", "piernas", "calzado"]) { const p = porId[l[z]]; if (!p) continue; const im = new Image(); im.src = urlDe(p); im.alt = p.nombre; im.className = "i-" + z; c.appendChild(im); }
     lk.appendChild(c);
   });
 }
 document.querySelectorAll("#valTemp button").forEach(b => b.onclick = () => { valTemp = b.dataset.t; pintarValija(); });
+document.querySelectorAll("#valLava button").forEach(b => b.onclick = () => { valLava = b.dataset.l === "1"; pintarValija(); });
 document.getElementById("valArmar").onclick = () => {
   const d = Math.max(1, Math.min(21, +document.getElementById("valDias").value || 1));
-  armarValija(d, valTemp || temporada()); pintarValija();
+  armarValija(d, valTemp || temporada(), valLava !== false); pintarValija();
 };
 
 // ---------- Estadísticas de uso ----------

@@ -171,18 +171,44 @@ async function aJpeg(blob, max = 1400) {
   const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
   return new Promise(ok => c.toBlob(ok, "image/jpeg", 0.9));
 }
+function textoLook(prendas, fondo) {
+  const lista = prendas.map((pr, i) => `- Imagen ${i + 2}: ${pr.nombre}`).join("\n");
+  return `La imagen 1 es una foto mía de cuerpo entero. Las otras imágenes son prendas de ropa:
+${lista}
+
+Generá una foto realista mía, de cuerpo entero y de frente, vistiendo exactamente esas prendas (mismos colores, estampados, logos y detalles), incluyendo gorra y calzado si están.
+Mantené mi cara, mi cuerpo, mis proporciones y mi pose. ${FONDOS[fondo] || FONDOS[""]} Formato vertical.`;
+}
+// Gemini con la clave propia del usuario (API de Google, pago por imagen). Solo se llama cuando el usuario toca y confirma.
+export async function generarGoogle(clave, fotoYo, prendas, alEstado = () => {}, fondo = "") {
+  const b64 = async b => { const u = await new Promise((r, x) => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = x; f.readAsDataURL(b); }); return u.slice(u.indexOf(",") + 1); };
+  const parts = [{ text: textoLook(prendas, fondo) }, { inline_data: { mime_type: "image/jpeg", data: await b64(await aJpeg(fotoYo, 1024)) } }];
+  for (const pr of prendas) parts.push({ inline_data: { mime_type: "image/jpeg", data: await b64(await aJpeg(pr.frente, 640)) } });
+  alEstado("Generando tu look con Google Gemini… puede tardar hasta un minuto.");
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent", {
+    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": clave },
+    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "3:4" } } }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const m = j.error?.message || "";
+    if (r.status === 400 && /api key/i.test(m)) throw new Error("La clave de Google no es válida. Revisala y volvé a pegarla.");
+    if (r.status === 403 || /billing|free tier|limit: 0/i.test(m)) throw new Error("Tu cuenta de Google no tiene la facturación activada: no se cobró nada. Mirá el paso 3.");
+    if (r.status === 429) throw new Error("Google está saturado o llegaste al límite por minuto. Probá en un rato.");
+    throw new Error("Google no pudo: " + (m || r.status));
+  }
+  const im = j.candidates?.[0]?.content?.parts?.find(x => x.inlineData || x.inline_data);
+  const d = im?.inlineData || im?.inline_data;
+  if (!d) throw new Error("Google no devolvió imagen (puede que la haya bloqueado por sus reglas). Si no hubo imagen, no se cobra.");
+  return await (await fetch(`data:${d.mimeType || d.mime_type || "image/png"};base64,${d.data}`)).blob();
+}
+
 export async function generarPuter(fotoYo, prendas, alEstado = () => {}, fondo = "") {
   const p = await cargarPuter();
   if (!p.auth.isSignedIn()) throw new Error("sin-cuenta");
   // Imágenes más livianas: Gemini cobra por "tiles" de 768 px, así cada pedido gasta menos cupo
   const imgs = [await aJpeg(fotoYo, 1024)];
   for (const pr of prendas) imgs.push(await aJpeg(pr.frente, 640));
-  const lista = prendas.map((pr, i) => `- Imagen ${i + 2}: ${pr.nombre}`).join("\n");
-  const texto = `La imagen 1 es una foto mía de cuerpo entero. Las otras imágenes son prendas de ropa:
-${lista}
-
-Generá una foto realista mía, de cuerpo entero y de frente, vistiendo exactamente esas prendas (mismos colores, estampados, logos y detalles), incluyendo gorra y calzado si están.
-Mantené mi cara, mi cuerpo, mis proporciones y mi pose. ${FONDOS[fondo] || FONDOS[""]} Formato vertical.`;
+  const texto = textoLook(prendas, fondo);
   let ultimo;
   for (const model of MODELOS_PUTER) {
     try {
