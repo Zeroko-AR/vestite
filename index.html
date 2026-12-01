@@ -110,7 +110,8 @@
   .nota-sm { font-size: 12px; text-align: center; margin: 4px 0 10px; }
   #deseos .grilla { margin-top: 10px; }
   .tarjeta.deseo .precio { color: var(--texto); font-weight: 700; }
-  .deseo-acc { display: flex; gap: 4px; margin-top: 4px; } .deseo-acc button { flex: 1; border: 0; border-radius: 10px; padding: 5px 2px; font: inherit; font-size: 11px; font-weight: 600; background: var(--f2); color: var(--pri); }
+  .deseo-acc button.activo { background: var(--pri); color: #fff; } body.oscuro .deseo-acc button.activo { color: var(--sobre); }
+  .deseo-acc { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; } .deseo-acc button { flex: 1; border: 0; border-radius: 10px; padding: 5px 2px; font: inherit; font-size: 11px; font-weight: 600; background: var(--f2); color: var(--pri); }
   .tarjeta.deseo .web { display: block; font-size: 11px; color: var(--pri); margin-top: 4px; text-decoration: none; }
   .deseo-prev { display: block; max-height: 120px; max-width: 60%; margin: 6px auto 10px; object-fit: contain; filter: drop-shadow(2px 4px 4px rgba(28,42,74,.25)); }
   .campo-d { display: block; font-size: 13px; color: #5a6888; margin-bottom: 8px; }
@@ -863,6 +864,9 @@ const mesVerano = () => { const m = new Date().getMonth(); return m >= 9 || m <=
 const temporada = () => (estado.temporada ||= mesVerano() ? "verano" : "invierno");
 const enTemporada = p => { const t = temporadaDe(p); return t === "todo" || t === temporada(); };
 let PROPIAS = [], DESEOS = [], probandoDeseo = null;
+// Deseos que elegiste ver en el placard (los prendés y apagás vos desde la Lista de deseos)
+let deseosPlacard = new Set(JSON.parse(localStorage.getItem("placard-deseosPlacard") || "[]"));
+const guardarDeseosPlacard = () => localStorage.setItem("placard-deseosPlacard", JSON.stringify([...deseosPlacard]));
 const URLS = new Map();
 // Las prendas propias se muestran como dibujo limpio (color + estampa); la foto queda guardada para la IA.
 let DIB = null;
@@ -1591,7 +1595,7 @@ const FORMA_V = 4; // si cambia la forma de dibujar, las prendas se vuelven a di
 async function recargarPropias() {
   const m = await modP; DIB = await modD;
   const todas = await m.listar();
-  DESEOS = todas.filter(p => p.deseo); PROPIAS = todas.filter(p => !p.deseo || p.id === probandoDeseo);
+  DESEOS = todas.filter(p => p.deseo); PROPIAS = todas.filter(p => !p.deseo || deseosPlacard.has(p.id));
   // Prendas cargadas antes de los dibujos: les saco color y estampa de la foto una sola vez.
   for (const p of PROPIAS) if (p.frente && (!p.color || p.formaV !== FORMA_V || (!p.forma && !p.sinForma))) {
     const c = await m.cargarImagen(p.frente, 800), malo = DIB.sinRecortar(c);
@@ -1615,7 +1619,6 @@ const NOMBRE_GRUPO = { remeras: "remeras", abrigos: "abrigos", verano: "verano",
 // Mis prendas: grilla con filtros por zona y color, orden por uso
 let filtroZona = "todo", filtroColor = null;
 async function pintarLista() {
-  probandoDeseo = null;
   await recargarPropias();
   const cont = document.getElementById("listaPrendas"), fz = document.getElementById("filtroZona"), fc = document.getElementById("filtroColor");
   const hay = PROPIAS.length > 0;
@@ -2167,7 +2170,7 @@ irA = function (vista, titulo) {
   if (vista === "perfilVista" || vista === "misOutfits") recargarPropias().then(pintarOutfitsPerfil);
   if (vista === "calendario") recargarPropias().then(pintarCalendario);
   if (vista === "valija") recargarPropias().then(pintarValija);
-  if (vista === "deseos") { probandoDeseo = null; recargarPropias().then(pintarDeseos); }
+  if (vista === "deseos") recargarPropias().then(pintarDeseos);
   if (vista === "estadisticas") recargarPropias().then(pintarEstadisticas);
   if (vista === "cajon") pintarCajon();
 };
@@ -2266,18 +2269,21 @@ function pintarDeseos() {
   if (!DESEOS.length) { g.innerHTML = `<p class="vacio" style="grid-column:1/-1">Tu lista está vacía. Copiá la foto de una prenda en la página de la marca y tocá "Pegar foto".</p>`; return; }
   for (const p of DESEOS) {
     const t = document.createElement("div"); t.className = "tarjeta deseo";
-    t.innerHTML = `<img alt=""><span class="nom"></span><small class="precio"></small><div class="deseo-acc"><button class="probar-d">👀 Probar</button><button class="comprada">✓ La compré</button></div>${p.link ? `<a class="web" target="_blank" rel="noopener">Ver en la web ↗</a>` : ""}<button class="x" aria-label="Borrar">&times;</button>`;
+    t.innerHTML = `<img alt=""><span class="nom"></span><small class="precio"></small><div class="deseo-acc"><button class="probar-d"></button><button class="comprada">✓ La compré</button></div>${p.link ? `<a class="web" target="_blank" rel="noopener">Ver en la web ↗</a>` : ""}<button class="x" aria-label="Borrar">&times;</button>`;
     t.querySelector("img").src = urlDe(p); t.querySelector(".nom").textContent = p.nombre; t.querySelector(".precio").textContent = precioTxt(p.precio);
     if (p.link) t.querySelector(".web").href = p.link;
     t.querySelector("img").onclick = t.querySelector(".nom").onclick = () => hojaDeseo(p);
-    t.querySelector(".probar-d").onclick = async () => {
-      probandoDeseo = p.id; estado.temporada = temporadaDe(p) === "todo" ? temporada() : temporadaDe(p); guardar();
+    const bp = t.querySelector(".probar-d"), visible = deseosPlacard.has(p.id);
+    bp.textContent = visible ? "🙈 Sacar del placard" : "👀 Ver en el placard"; bp.classList.toggle("activo", visible);
+    bp.onclick = async () => {
+      if (deseosPlacard.has(p.id)) { deseosPlacard.delete(p.id); guardarDeseosPlacard(); await recargarPropias(); pintarDeseos(); aviso("Lo sacaste del placard"); return; }
+      deseosPlacard.add(p.id); guardarDeseosPlacard(); estado.temporada = temporadaDe(p) === "todo" ? temporada() : temporadaDe(p); guardar();
       await recargarPropias();
       const slot = SLOTS.find(s => s.id === p.slot), i = itemsDe(slot).findIndex(x => x.id === p.id);
       if (i >= 0) indice[claveIdx(slot)] = i; guardarIndice(); pintarTemporada(); irA("app", "Vestite"); pintarCollage();
       aviso("✨ Probando tu deseo: combinalo con tu ropa");
     };
-    t.querySelector(".comprada").onclick = async () => { p.deseo = false; await (await modP).guardar(p); aviso("¡Pasó a Mis prendas!"); await recargarPropias(); pintarDeseos(); };
+    t.querySelector(".comprada").onclick = async () => { p.deseo = false; deseosPlacard.delete(p.id); guardarDeseosPlacard(); await (await modP).guardar(p); aviso("¡Pasó a Mis prendas!"); await recargarPropias(); pintarDeseos(); };
     t.querySelector(".x").onclick = async () => { if (!t.querySelector(".x").dataset.seguro) { t.querySelector(".x").dataset.seguro = 1; t.querySelector(".x").textContent = "¿Borrar?"; return; } await (await modP).borrar(p.id); await recargarPropias(); pintarDeseos(); };
     g.appendChild(t);
   }
@@ -2299,7 +2305,9 @@ async function hojaDeseo(p, nuevo = false) {
   hojaPanel.querySelector(".deseo-prev").src = urlDe(p);
   const $ = id => document.getElementById(id);
   await opcionesTipo($("dTipo"), p.tipo);
-  $("dNombre").value = p.nombre || ""; $("dPrecio").value = p.precio || ""; $("dLink").value = p.link || "";
+  const conPuntos = v => { const d = String(v || "").replace(/\D/g, ""); return d ? Number(d).toLocaleString("es-AR") : ""; };
+  $("dNombre").value = p.nombre || ""; $("dPrecio").value = conPuntos(p.precio);
+  $("dPrecio").oninput = () => { $("dPrecio").value = conPuntos($("dPrecio").value); }; $("dLink").value = p.link || "";
   $("dPegarLink").onclick = async () => { try { const t = (await navigator.clipboard.readText()).trim(); if (/^https?:\/\//.test(t)) $("dLink").value = t; else aviso("No hay un link copiado"); } catch (e) { $("dLink").focus(); } };
   $("dCancelar").onclick = () => cerrarHoja();
   const orig = { frente: p.frente, forma: p.forma, color: p.color, recortada: p.recortada };
