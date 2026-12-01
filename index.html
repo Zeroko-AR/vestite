@@ -364,6 +364,8 @@
   .chips.filtros::-webkit-scrollbar { display: none; }
   .chips.filtros button { white-space: nowrap; padding: 5px 10px; font-size: 13px; }
   .outfit .cor { position: absolute; top: 4px; left: 8px; color: #ff4d6d; font-size: 14px; }
+  /* iPhone: con letra de 16px o más no hace zoom al tocar un casillero */
+  @supports (-webkit-touch-callout: none) { input:not([type=range]):not([type=checkbox]):not([type=radio]), select, textarea, [contenteditable] { font-size: max(16px, 1em) !important; } }
   .acc-look { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 2px 16px 4px; }
   .acc-look[hidden] { display: none; }
   .acc-cuadro { position: relative; width: 52px; height: 52px; border-radius: 14px; border: 0; background: var(--card, #fff); box-shadow: 0 2px 8px rgba(28,42,74,.12); padding: 4px; }
