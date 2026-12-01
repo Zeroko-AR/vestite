@@ -173,8 +173,9 @@ async function aJpeg(blob, max = 1400) {
 export async function generarPuter(fotoYo, prendas, alEstado = () => {}, fondo = "") {
   const p = await cargarPuter();
   if (!p.auth.isSignedIn()) throw new Error("sin-cuenta");
-  const imgs = [await aJpeg(fotoYo)];
-  for (const pr of prendas) imgs.push(await aJpeg(pr.frente, 1000));
+  // Imágenes más livianas: Gemini cobra por "tiles" de 768 px, así cada pedido gasta menos cupo
+  const imgs = [await aJpeg(fotoYo, 1024)];
+  for (const pr of prendas) imgs.push(await aJpeg(pr.frente, 640));
   const lista = prendas.map((pr, i) => `- Imagen ${i + 2}: ${pr.nombre}`).join("\n");
   const texto = `La imagen 1 es una foto mía de cuerpo entero. Las otras imágenes son prendas de ropa:
 ${lista}
