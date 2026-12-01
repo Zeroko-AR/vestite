@@ -136,7 +136,8 @@ export async function probarHF(fotoYo, prenda, alEstado = () => {}, abajo = null
 
 // ---------- Gemini adentro de la app, gratis vía Puter (cada usuario usa su cuenta gratis de Puter) ----------
 const PUTER = "https://js.puter.com/v2/";
-const MODELOS_PUTER = ["google/gemini-2.5-flash-image", "google/gemini-3.1-flash-image"];
+// Del más barato al menos barato. Saqué Nano Banana 2 (gemini-3.1-flash-image): gasta casi el doble del cupo por look.
+const MODELOS_PUTER = ["google/gemini-3.1-flash-lite-image", "google/gemini-2.5-flash-image"];
 let puterListo = null;
 const FONDOS = {
   "": "Fondo blanco liso, luz de estudio suave.",
