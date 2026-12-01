@@ -150,7 +150,7 @@ export const aBlob = canvas => new Promise(ok => canvas.toBlob(ok, "image/png"))
 // ---------- Copia de seguridad ----------
 const aBase64 = blob => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
 const deBase64 = async url => (await fetch(url)).blob();
-const CLAVES_LS = ["placard-medidas", "placard-estado", "placard-indice", "placard-outfits", "placard-perfil", "placard-nombre", "placard-estilos", "placard-colores", "placard-usos", "placard-valija", "placard-tema", "placard-iaFondo", "placard-guia-subir", "placard-fondoIA", "placard-cajon", "placard-accLook"];
+const CLAVES_LS = ["placard-medidas", "placard-estado", "placard-indice", "placard-outfits", "placard-perfil", "placard-nombre", "placard-estilos", "placard-colores", "placard-usos", "placard-valija", "placard-tema", "placard-iaFondo", "placard-guia-subir", "placard-fondoIA", "placard-cajon", "placard-accLook", "placard-deseosPlacard"];
 
 export async function exportar() {
   const prendas = [];
