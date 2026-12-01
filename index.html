@@ -2549,7 +2549,7 @@ async function nuevoDeseo2(file) {
   zona.addEventListener("beforeinput", e => { if (e.inputType !== "insertFromPaste") e.preventDefault(); });
 }
 
-// ---------- Valija: looks para cada día con pocas prendas y lista para tildar ----------
+// ---------- Valija: pocos outfits para todo el viaje (se lava ropa) y lista para tildar ----------
 let valija = JSON.parse(localStorage.getItem("placard-valija") || "null");
 let valTemp = null;
 const guardarValija = () => localStorage.setItem("placard-valija", JSON.stringify(valija));
@@ -2558,11 +2558,13 @@ function armarValija(dias, temp) {
   const fav = new Set(outfits.filter(o => o.fav).flatMap(o => Object.values(o.prendas)));
   const orden = (a, b) => (fav.has(b.id) - fav.has(a.id)) || (vecesUsada(b.id) - vecesUsada(a.id));
   const de = z => PROPIAS.filter(p => p.slot === z && ok(p) && p.tipo !== "vestido").sort(orden);
-  const cuantos = { torso: Math.min(dias, Math.max(2, Math.ceil(dias * 0.75))), piernas: Math.max(1, Math.ceil(dias / 2.5)), calzado: dias > 5 ? 2 : 1, cabeza: 1 };
+  // Se lava ropa en el viaje: 2 outfits cada 5 días (mínimo 2), no uno por día
+  const nLooks = Math.max(2, Math.ceil(dias / 5) * 2);
+  const cuantos = { torso: nLooks, piernas: Math.max(1, Math.ceil(nLooks / 2)), calzado: dias > 10 ? 2 : 1, cabeza: 1 };
   const elegidas = {};
   for (const z of ["torso", "piernas", "calzado", "cabeza"]) elegidas[z] = de(z).slice(0, cuantos[z]);
   const looks = [];
-  for (let d = 0; d < dias; d++) {
+  for (let d = 0; d < nLooks; d++) {
     const t = elegidas.torso[d % (elegidas.torso.length || 1)];
     // pantalón que no choque con la remera de ese día
     const ps = elegidas.piernas, rot = ps.map((_, k) => ps[(d + k) % ps.length]);
@@ -2582,7 +2584,7 @@ function pintarValija() {
   if (!prendas.length) { r.innerHTML = `<p class="vacio">No tenés prendas cargadas de esa temporada.</p>`; return; }
   const n = prendas.filter(p => valija.listo[p.id]).length;
   r.innerHTML = `<div class="pcard"><h3>Qué llevar · ${n} de ${prendas.length} en la valija</h3><div id="valLista"></div></div>
-    <div class="pcard"><h3>Un look para cada día</h3><div class="val-looks" id="valLooks"></div></div>`;
+    <div class="pcard"><h3>Outfits para el viaje</h3><p class="nota">${valija.looks.length} outfits para ${valija.dias} ${valija.dias === 1 ? "día" : "días"}: 2 cada 5 días, porque lavás ropa en el viaje.</p><div class="val-looks" id="valLooks"></div></div>`;
   const lista = document.getElementById("valLista");
   for (const p of prendas) {
     const f = document.createElement("label"); f.className = "val-item" + (valija.listo[p.id] ? " listo" : "");
@@ -2593,7 +2595,7 @@ function pintarValija() {
   }
   const lk = document.getElementById("valLooks");
   valija.looks.forEach((l, i) => {
-    const c = document.createElement("div"); c.className = "val-dia"; c.innerHTML = `<small>Día ${i + 1}</small>`;
+    const c = document.createElement("div"); c.className = "val-dia"; c.innerHTML = `<small>Outfit ${i + 1}</small>`;
     for (const z of ["cabeza", "torso", "piernas", "calzado"]) { const p = porId[l[z]]; if (!p) continue; const im = new Image(); im.src = urlDe(p); im.alt = p.nombre; im.className = "i-" + z; c.appendChild(im); }
     lk.appendChild(c);
   });
