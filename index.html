@@ -370,6 +370,8 @@
   /* iPhone: con letra de 16px o más no hace zoom al tocar un casillero */
   @supports (-webkit-touch-callout: none) { input:not([type=range]):not([type=checkbox]):not([type=radio]), select, textarea, [contenteditable] { font-size: max(16px, 1em) !important; } }
   .fila-ia input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid #ccd; font: inherit; } .pasos-hf { padding-left: 20px; margin: 6px 0; } .pasos-hf li { margin: 4px 0; }
+  .gem-app { background: var(--card, #fff); border: 2px solid #f5c542; border-radius: 16px; padding: 12px 14px; margin: 10px 0; } .gem-tit { font-weight: 700; margin: 0 0 4px; } .gem-pasos { padding-left: 20px; margin: 4px 0 8px; } .gem-pasos li { margin: 3px 0; }
+  @keyframes latido { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } } .latido { animation: latido .9s ease-in-out 4; box-shadow: 0 0 0 3px #f5c542; }
   .ia-detalle { font-size: 12px; opacity: .75; margin: 4px 0; } .ia-detalle p { margin: 4px 0; word-break: break-word; }
   .acc-look { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 2px 16px 4px; }
   .acc-look[hidden] { display: none; }
@@ -716,6 +718,11 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
   </div>
   <div id="probarListo" hidden>
     <div class="ia-estado"><img id="lamina" alt="Tu foto y las prendas"><p id="estadoHF">Preparando…</p></div>
+    <div class="gem-app" id="iaGemApp" hidden>
+      <p class="gem-tit">⭐ Para un look bien hecho: app de Gemini <small>(gratis, ~20 por día)</small></p>
+      <ol class="nota gem-pasos"><li>Tocá <b>Abrir Gemini</b> y elegí Gemini (el texto ya va copiado: pegalo).</li><li>Cuando te muestre el look, mantené apretada la imagen y tocá <b>Copiar</b>.</li><li>Volvé acá y tocá <b>Pegar mi look</b>.</li></ol>
+      <div class="fila-ia"><button class="guardar" id="gemAbrir">✨ Abrir Gemini</button><button class="sec" id="gemPegar">📋 Pegar mi look</button></div>
+    </div>
     <img id="resultadoHF" alt="Tu outfit puesto" hidden>
     <div id="iaPuter" hidden>
       <div class="fondo-ia"><p class="lbl-fondo">Fondo <small>(opcional)</small></p><div class="chips chips-fondo" id="fondoIA"><button type="button" data-f="">⬜ Liso</button><button type="button" data-f="calle">🏙️ Calle</button><button type="button" data-f="playa">🏖️ Playa</button><button type="button" data-f="montaña">🏔️ Montaña</button><button type="button" data-f="parque">🌳 Parque</button><button type="button" data-f="fiesta">🎉 Fiesta</button></div></div>
@@ -1104,7 +1111,7 @@ async function probarAuto() {
   const m = await modP, ia = await modIA;
   const est = document.getElementById("estadoHF"), out = document.getElementById("resultadoHF");
   const acc = document.getElementById("iaAcciones"), resp = document.getElementById("iaRespaldo");
-  out.hidden = true; acc.hidden = true; resp.hidden = true; document.getElementById("iaPuter").hidden = true; document.getElementById("iaAcciones2").hidden = false; document.getElementById("avisoIA").textContent = "";
+  out.hidden = true; acc.hidden = true; resp.hidden = true; document.getElementById("iaPuter").hidden = true; document.getElementById("iaAcciones2").hidden = false; document.getElementById("avisoIA").textContent = ""; document.getElementById("iaGemApp").hidden = true;
   document.querySelectorAll(".btn-agregar-ia").forEach(x => x.remove());
   const yo = await m.leerAjuste("miFoto");
   document.getElementById("probarSinFoto").hidden = !!yo;
@@ -1155,6 +1162,7 @@ async function correrPuter(yo, sel, forzar = false) {
     if (e.message === "sin-cuenta") { document.getElementById("iaPuter").hidden = false; est.textContent = "Tocá ✨ Generar con Gemini y entrá con tu cuenta de Puter."; return; }
     marcarSinCupo(e);
     aviso(puterSinCupo() ? "Gemini no tiene cupo gratis este mes: uso otra IA gratis." : "Gemini no pudo esta vez. Pruebo con otra IA gratis.");
+    document.getElementById("iaGemApp").hidden = false; // la opción de mejor calidad, siempre a mano
     setTimeout(ofrecerHF, 1500);
     try {
       const r = await ia.generarKontext(laminaActual || await ia.armarLamina(yo, sel), sel, t => est.textContent = t, yo);
@@ -1313,6 +1321,21 @@ document.getElementById("guardarIA").onclick = async () => {
     else { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); }
   } catch (e) {}
 };
+// Atajo a la app de Gemini: abre el menú Compartir con la lámina y el texto copiado; al volver, resalta "Pegar mi look"
+let esperandoGemini = false;
+document.getElementById("gemAbrir").onclick = async () => {
+  const ia = await modIA;
+  try { await ia.compartir(laminaActual, textoActual); esperandoGemini = true; aviso("Texto copiado: en Gemini pegalo junto con la imagen"); }
+  catch (e) { if (e.name !== "AbortError") aviso("No se pudo abrir: " + e.message); }
+};
+document.getElementById("gemPegar").onclick = () => { document.getElementById("gemPegar").classList.remove("latido"); document.getElementById("iaRespaldo").open = true; document.getElementById("pegarIA").click(); };
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible" || !esperandoGemini) return;
+  esperandoGemini = false;
+  const b = document.getElementById("gemPegar"); b.classList.remove("latido"); void b.offsetWidth; b.classList.add("latido");
+  b.scrollIntoView({ behavior: "smooth", block: "center" });
+  aviso("¿Ya copiaste el look en Gemini? Tocá 📋 Pegar mi look");
+});
 document.getElementById("compartirIA").onclick = async () => {
   const ia = await modIA, aviso = document.getElementById("avisoIA");
   try {

@@ -314,13 +314,35 @@ export async function generarKontext(lamina, prendas, alEstado = () => {}, fotoY
       } catch (e) { fallas.push(`Qwen (${esp.split("/")[0]}): ${e.message || e}`); }
     }
   }
-  const prompt = pedidoEn(prendas, () => "shown on the right").replace("Dress the person", "Dress the person on the left") + " Remove the separate clothing items on the right; show only the dressed person.";
-  for (const esp of KONTEXT) {
-    try {
-      alEstado("Probando con otra IA gratis (FLUX)… puede tardar un minuto.");
-      const crudo = await correrEspacio(esp, "/infer", [handle_file(lamina), prompt, 42, true, 2.5, 28], "FLUX", alEstado, lamina);
-      return { blob: await soloPersona(crudo, lamina), servicio: "FLUX", fallas };
-    } catch (e) { fallas.push(`FLUX (${esp.split("/")[0]}): ${e.message || e}`); }
+  // FLUX viste mejor de a UNA prenda: primero arriba, después abajo, después el calzado.
+  // Cada paso usa como base el resultado del anterior.
+  const orden = ["torso", "piernas", "calzado"];
+  const pasos = orden.map(z => prendas.find(p => p.slot === z)).filter(Boolean);
+  if (fotoYo && pasos.length) {
+    let persona = fotoYo, hechos = 0, esp = null;
+    for (const [n, p] of pasos.entries()) {
+      const lam = await armarLamina(persona, [p]);
+      const prompt = `Virtual try-on. The person on the left must wear the ${descEn(p)} shown on the right, replacing what they wear there. Copy it faithfully (same color, print, logo, shape). Keep everything else exactly the same: same face, hair, skin, body, pose and the rest of the clothes. Full body, front view, plain white background, realistic photo. Remove the separate item on the right; show only the dressed person.`;
+      let ok = false;
+      for (const e of esp ? [esp] : KONTEXT) {
+        try {
+          alEstado(`FLUX: poniéndote ${p.nombre.toLowerCase()} (paso ${n + 1} de ${pasos.length})… puede tardar un minuto.`);
+          const crudo = await correrEspacio(e, "/infer", [handle_file(lam), prompt, 42, true, 2.5, 28], "FLUX", alEstado, lam);
+          persona = await soloPersona(crudo, lam); esp = e; ok = true; hechos++; break;
+        } catch (err) { fallas.push(`FLUX (${e.split("/")[0]}, ${p.nombre}): ${err.message || err}`); }
+      }
+      if (!ok) break; // si un paso falla, me quedo con lo que ya se hizo
+    }
+    if (hechos) return { blob: persona, servicio: hechos < pasos.length ? `FLUX, ${hechos} de ${pasos.length} prendas` : "FLUX", fallas };
+  } else {
+    const prompt = pedidoEn(prendas, () => "shown on the right").replace("Dress the person", "Dress the person on the left") + " Remove the separate clothing items on the right; show only the dressed person.";
+    for (const esp of KONTEXT) {
+      try {
+        alEstado("Probando con otra IA gratis (FLUX)… puede tardar un minuto.");
+        const crudo = await correrEspacio(esp, "/infer", [handle_file(lamina), prompt, 42, true, 2.5, 28], "FLUX", alEstado, lamina);
+        return { blob: await soloPersona(crudo, lamina), servicio: "FLUX", fallas };
+      } catch (e) { fallas.push(`FLUX (${esp.split("/")[0]}): ${e.message || e}`); }
+    }
   }
   const err = new Error("ninguna IA gratis pudo"); err.fallas = fallas; throw err;
 }
