@@ -371,7 +371,7 @@
   /* iPhone: con letra de 16px o más no hace zoom al tocar un casillero */
   @supports (-webkit-touch-callout: none) { input:not([type=range]):not([type=checkbox]):not([type=radio]), select, textarea, [contenteditable] { font-size: max(16px, 1em) !important; } }
   .fila-ia input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid #ccd; font: inherit; } .pasos-hf { padding-left: 20px; margin: 6px 0; } .pasos-hf li { margin: 4px 0; }
-  .gem-app { margin: 10px 0; } .ancho-f { width: 100%; margin-top: 8px; } .gem-tit { font-weight: 700; margin: 0 0 4px; } .gem-pasos { padding-left: 22px; margin: 6px 0 10px; font-size: 15px; line-height: 1.45; color: var(--texto); } .gem-pasos li { margin: 6px 0; } .gem-app .ancho { width: 100%; margin-bottom: 8px; } .gem-aviso { font-size: 14px; color: #b3261e; margin: 6px 0 0; min-height: 0; } .gem-tit { font-size: 16px; }
+  .gem-app { margin: 10px 0; } .pago-card { border: 1px dashed #9aa7c7; border-radius: 14px; padding: 10px 12px; margin: 18px 0 6px; font-size: 14px; } .pago-card p { margin: 0 0 8px; line-height: 1.4; } .pago-card .sec { color: #111; font-weight: 700; border: 1.5px solid #555; } .pasos-pago { padding-left: 22px; margin: 6px 0; line-height: 1.45; } .pasos-pago li { margin: 6px 0; } .ancho-f { width: 100%; margin-top: 8px; } .gem-tit { font-weight: 700; margin: 0 0 4px; } .gem-pasos { padding-left: 22px; margin: 6px 0 10px; font-size: 15px; line-height: 1.45; color: var(--texto); } .gem-pasos li { margin: 6px 0; } .gem-app .ancho { width: 100%; margin-bottom: 8px; } .gem-aviso { font-size: 14px; color: #b3261e; margin: 6px 0 0; min-height: 0; } .gem-tit { font-size: 16px; }
   @keyframes latido { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } } .latido { animation: latido .9s ease-in-out 4; box-shadow: 0 0 0 3px #f5c542; }
   .ia-detalle { font-size: 12px; opacity: .75; margin: 4px 0; } .ia-detalle p { margin: 4px 0; word-break: break-word; }
   .acc-look { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 2px 16px 4px; }
@@ -745,6 +745,10 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
     </details>
     <p class="aviso" id="avisoIA"></p>
     <p class="nota">Tu foto y las prendas se mandan a la IA (Gemini vía Puter, o servicios gratis) solo para generar la imagen.</p>
+    <div class="pago-card" id="pagoCard" hidden>
+      <p><b>💳 ¿Lo querés hecho con Gemini adentro de la app?</b><br>Tu <b>cupo gratis del mes</b> se terminó. Para seguir haciendo looks con Gemini acá adentro necesitás un <b>plan pago de Puter</b> (desde <b>US$ 10 por mes</b>, lo cancelás cuando quieras). Es <b>opcional</b>: Vestite <b>nunca cobra nada solo</b>.</p>
+      <div class="fila-ia"><button class="sec" id="pagoLook">💳 Hacer este look con mi plan</button><button class="sec" id="pagoComo">¿Cómo saco un plan?</button></div>
+    </div>
   </div>
 </section>
 <section id="outfits" class="vista" hidden>
@@ -1114,7 +1118,7 @@ async function probarAuto() {
   const m = await modP, ia = await modIA;
   const est = document.getElementById("estadoHF"), out = document.getElementById("resultadoHF");
   const acc = document.getElementById("iaAcciones"), resp = document.getElementById("iaRespaldo");
-  out.hidden = true; acc.hidden = true; resp.hidden = true; document.getElementById("iaPuter").hidden = true; document.getElementById("iaAcciones2").hidden = false; document.getElementById("avisoIA").textContent = ""; document.getElementById("iaGemApp").hidden = true; document.getElementById("gemTraer").hidden = true; resultadoBlob = null;
+  out.hidden = true; acc.hidden = true; resp.hidden = true; document.getElementById("iaPuter").hidden = true; document.getElementById("iaAcciones2").hidden = false; document.getElementById("avisoIA").textContent = ""; document.getElementById("iaGemApp").hidden = true; document.getElementById("gemTraer").hidden = true; resultadoBlob = null; document.getElementById("pagoCard").hidden = true;
   document.querySelectorAll(".btn-agregar-ia").forEach(x => x.remove());
   const yo = await m.leerAjuste("miFoto");
   document.getElementById("probarSinFoto").hidden = !!yo;
@@ -1166,6 +1170,7 @@ async function correrPuter(yo, sel, forzar = false) {
   } catch (e) {
     if (e.message === "sin-cuenta") { document.getElementById("iaPuter").hidden = false; est.textContent = "Tocá ✨ Generar con Gemini y entrá con tu cuenta de Puter."; return; }
     marcarSinCupo(e);
+    document.getElementById("pagoCard").hidden = !(e.message === "sin cupo este mes" || /insufficient|fund|balance|402|saldo|credit|enough|cupo/i.test(String(e.message)));
     aviso(puterSinCupo() ? "Gemini no tiene cupo gratis este mes: uso otra IA gratis." : "Gemini no pudo esta vez. Pruebo con otra IA gratis.");
     document.getElementById("iaGemApp").hidden = false; // la opción de mejor calidad, siempre a mano
     document.getElementById("iaRespaldo").hidden = true; // es lo mismo que el cuadro amarillo: no lo repito
@@ -1181,6 +1186,30 @@ async function correrPuter(yo, sel, forzar = false) {
     correrHF(yo);
   }
 }
+// Pago opcional de un look con Gemini (saldo de Puter). Nunca automático: el usuario toca y confirma cada vez.
+document.getElementById("pagoLook").onclick = async () => {
+  const ok = await preguntar("💳 ¿Hacer este look con tu plan?", "Este look usa una <b>parte chica del saldo de tu plan de Puter</b> para hacerlo con Gemini adentro de la app.<br><br>Si <b>no tenés plan</b> o te quedaste sin saldo, <b>no se cobra nada</b> y te aviso.", "Sí, hacer el look", "Cancelar");
+  if (!ok) return;
+  const ia = await modIA, est = document.getElementById("estadoHF"), card = document.getElementById("pagoCard");
+  try {
+    if (!await ia.conectarPuter()) throw new Error("sin-cuenta");
+    est.textContent = "Generando tu look con Gemini (pago)…";
+    const blob = await ia.generarPuter(await (await modP).leerAjuste("miFoto"), Object.values(seleccion()).filter(p => p && p.frente), t => est.textContent = t, fondoLook());
+    mostrarResultadoIA(blob); card.hidden = true;
+    est.textContent = "¡Listo! Tu look hecho con Gemini (con el saldo de tu plan de Puter).";
+  } catch (e) {
+    est.textContent = /insufficient|fund|balance|402|saldo|credit|enough/i.test(String(e.message)) ? "No tenés plan o saldo en Puter: no se cobró nada. Tocá ¿Cómo saco un plan?" : "Gemini no pudo esta vez: " + (e.message || e);
+  }
+};
+document.getElementById("pagoComo").onclick = () => {
+  hojaPanel.innerHTML = `<h3>Cómo sacar un plan en Puter</h3><p class="sub">Es opcional. El pago se hace en la página de Puter, nunca en Vestite: Vestite no ve ni guarda tu tarjeta.</p>
+    <ol class="pasos-pago"><li>Tocá <b>Abrir Puter</b> y entrá con la <b>misma cuenta</b> que usás en Vestite.</li><li>Arriba a la derecha tocá tu usuario y entrá a <b>Settings</b> ➜ <b>Usage</b>.</li><li>Tocá <b>Upgrade</b>.</li><li>Vas a ver los planes: <b>Basic US$ 10</b>, Plus US$ 25 y Pro US$ 100. <b>Son mensuales</b>: se cobran <b>todos los meses</b> hasta que los canceles. Para Vestite alcanza con <b>Basic</b>.</li><li>Para chequear que quedó, volvé a <b>Settings</b> ➜ <b>Usage</b>: tiene que decir <b>tu plan nuevo</b> y tener <b>más saldo</b>.</li><li>Volvé a Vestite y tocá <b>💳 Hacer este look con mi plan</b>. Si sale el look, <b>funcionó</b>.</li></ol>
+    <p class="sub"><b>Para cancelar:</b> en Puter, Settings ➜ Usage ➜ Upgrade, la misma pantalla de planes ("Change or cancel anytime"). Vestite no puede cancelarlo por vos.</p>
+    <div class="fila-btn"><button id="pcCerrar">Cerrar</button><button class="pri" id="pcAbrir">Abrir Puter</button></div>`;
+  abrirHoja();
+  document.getElementById("pcCerrar").onclick = cerrarHoja;
+  document.getElementById("pcAbrir").onclick = () => { cerrarHoja(); window.open("https://puter.com/", "_blank"); };
+};
 // Pregunta Sí/No en la hoja de abajo. Devuelve true si toca "Sí".
 function preguntar(titulo, texto, si, no) {
   return new Promise(res => {
