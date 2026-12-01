@@ -1060,17 +1060,30 @@ async function probarAuto() {
   est.textContent = "Tocá ✨ Generar con Gemini para verte con el look completo.";
 }
 // Gemini adentro de la app (Puter). Si falla, prueba las IAs gratis de siempre.
-async function correrPuter(yo, sel) {
+// Si Puter dijo "sin saldo", no lo vuelvo a intentar solo hasta el mes que viene (se renueva cada mes)
+const mesHoy = () => new Date().toISOString().slice(0, 7);
+const puterSinCupo = () => localStorage.getItem("placard-puterSinCupo") === mesHoy();
+const marcarSinCupo = e => { if (/insufficient|funds|balance|402|saldo/i.test(String(e?.message || e))) localStorage.setItem("placard-puterSinCupo", mesHoy()); };
+async function correrPuter(yo, sel, forzar = false) {
   const ia = await modIA, est = document.getElementById("estadoHF");
   document.getElementById("iaPuter").hidden = true;
   try {
+    if (puterSinCupo() && !forzar) throw new Error("sin cupo este mes");
     const blob = await ia.generarPuter(yo, sel, t => est.textContent = t, fondoLook());
     mostrarResultadoIA(blob);
     est.textContent = "¡Listo! Tu look hecho con Gemini.";
     document.getElementById("btnPuter").textContent = "✨ Generar otra vez"; document.getElementById("iaPuter").hidden = false; document.getElementById("notaPuter").hidden = true;
   } catch (e) {
     if (e.message === "sin-cuenta") { document.getElementById("iaPuter").hidden = false; est.textContent = "Tocá ✨ Generar con Gemini y entrá con tu cuenta de Puter."; return; }
-    aviso("Gemini no pudo esta vez: " + e.message.slice(0, 80));
+    marcarSinCupo(e);
+    aviso(puterSinCupo() ? "Gemini no tiene cupo gratis este mes: uso otra IA gratis." : "Gemini no pudo esta vez. Pruebo con otra IA gratis.");
+    try {
+      const blob = await ia.generarKontext(laminaActual || await ia.armarLamina(yo, sel), sel, t => est.textContent = t);
+      mostrarResultadoIA(blob);
+      est.textContent = "¡Listo! Hecho con otra IA gratis (FLUX). Puede cambiarte un poco la cara.";
+      document.getElementById("btnPuter").textContent = "✨ Probar Gemini otra vez"; document.getElementById("iaPuter").hidden = false;
+      return;
+    } catch (e2) { console.warn("FLUX", e2); }
     correrHF(yo);
   }
 }
@@ -1102,7 +1115,7 @@ document.getElementById("btnPuter").onclick = async () => {
   try { if (!await ia.conectarPuter()) throw new Error("no"); }
   catch (e) { est.textContent = "No se pudo entrar a Puter. Probá de nuevo o usá Abrir en IA."; return; }
   const yo = await (await modP).leerAjuste("miFoto");
-  correrPuter(yo, Object.values(seleccion()).filter(p => p && p.frente));
+  correrPuter(yo, Object.values(seleccion()).filter(p => p && p.frente), true);
 };
 document.getElementById("probarIA").onclick = () => { irA("probar", "Probármelo con IA"); probarAuto(); };
 document.getElementById("reintentarIA").onclick = probarAuto;
@@ -2227,10 +2240,11 @@ async function hojaDeseo(p, nuevo = false) {
     const ia = await modIA;
     bSM.disabled = true;
     try {
+      if (puterSinCupo()) throw new Error("Gemini no tiene cupo gratis este mes");
       if (!(await ia.puterConectado())) { est.textContent = "Conectá tu cuenta gratis de Puter (la misma del look con IA)…"; if (!(await ia.conectarPuter())) throw new Error("sin-cuenta"); }
       await aplicar(await ia.sacarModeloPuter(orig.frente, que(), t => est.textContent = t));
     } catch (e) {
-      $("dGemApp").hidden = false;
+      marcarSinCupo(e); $("dGemApp").hidden = false;
       est.innerHTML = (e.message === "sin-cuenta" ? "No se conectó Puter." : "Gemini adentro de la app no respondió (puede ser que se terminó el cupo gratis).") +
         " Hacelo gratis en la app de Gemini: tocá <b>Abrir en Gemini</b>, elegí Gemini, pegá el pedido (ya está copiado) y enviá. Cuando aparezca la prenda, mantenela apretada, tocá <b>Copiar</b>, volvé y tocá <b>📋 Pegar resultado</b>.";
     }

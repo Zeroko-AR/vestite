@@ -197,3 +197,30 @@ export function textoSacarModelo(que) {
 Generá una foto de producto de esa prenda sola, sin la persona (sin cara, manos, piernas ni cuerpo), como si estuviera colgada en un maniquí invisible o apoyada plana, vista de frente y entera.
 Mantené exactamente los mismos colores, tela, estampados, logos y detalles. Fondo blanco liso, sin sombras fuertes, la prenda centrada y ocupando casi todo el cuadro.`;
 }
+
+// Segunda opción adentro de la app (gratis, cupo diario de Hugging Face): FLUX Kontext con la lámina (vos + prendas).
+// La calidad es menor que Gemini y puede cambiarte un poco la cara.
+const KONTEXT = ["black-forest-labs/FLUX.1-Kontext-Dev", "zerogpu-aoti/FLUX.1-Kontext-Dev"];
+const urls = x => !x ? [] : typeof x === "string" ? (/^(https?:|data:|blob:)/.test(x) ? [x] : []) : Array.isArray(x) ? x.flatMap(urls) : x.url ? [x.url] : x.image ? urls(x.image) : Object.values(x).flatMap(urls);
+export async function generarKontext(lamina, prendas, alEstado = () => {}) {
+  const { Client, handle_file } = await import(GRADIO);
+  const lista = prendas.map(p => p.nombre).join(", ");
+  const prompt = `The person on the left is now wearing the clothes shown on the right (${lista}): same colors, prints and details. Show only that person, full body, front view, standing, on a plain white background. Remove the clothing items on the right.`;
+  const fallas = [];
+  for (const esp of KONTEXT) {
+    try {
+      alEstado("Probando con otra IA gratis (FLUX)… puede tardar un minuto.");
+      const app = await Client.connect(esp);
+      const job = app.submit("/infer", [handle_file(lamina), prompt, 42, true, 2.5, 28]);
+      for await (const ev of job) {
+        if (ev.type === "status") {
+          if (ev.stage === "error") throw new Error(ev.message || "error del servicio");
+          if (ev.queue && ev.position != null) alEstado(`FLUX: en cola, puesto ${ev.position + 1}…`);
+        }
+        if (ev.type === "data") { const u = urls(ev.data[0]); if (u.length) return await (await fetch(u[u.length - 1])).blob(); throw new Error("respuesta sin imagen"); }
+      }
+      throw new Error("no llegó ninguna imagen");
+    } catch (e) { fallas.push(`${esp}: ${e.message || e}`); }
+  }
+  throw new Error(fallas.join(" · "));
+}
