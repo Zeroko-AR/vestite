@@ -2140,7 +2140,7 @@ async function hojaDeseo(p, nuevo = false) {
   hojaPanel.innerHTML = `<h3>${nuevo ? "Nuevo deseo" : "Editar deseo"}</h3><img class="deseo-prev" alt="">
     <label class="campo-d">Nombre<input id="dNombre" maxlength="40" placeholder="Ej. Zapas blancas"></label>
     <label class="campo-d">Tipo<select id="dTipo"></select></label>
-    <div class="sin-modelo"><button type="button" id="dSinModelo">🧍➜👕 Sacar al modelo</button><button type="button" class="link-btn" id="dDeshacer" hidden>↩ Volver a la foto original</button></div>
+    <div class="sin-modelo"><button type="button" id="dSinModelo">🧍➜👕 Sacar al modelo</button><div class="fila-ia" id="dGemApp" hidden><button type="button" class="guardar" id="dAbrirGem">Abrir en Gemini</button><button type="button" class="sec" id="dPegarGem">📋 Pegar resultado</button></div><button type="button" class="link-btn" id="dDeshacer" hidden>↩ Volver a la foto original</button></div>
     <p class="nota nota-sm" id="dEstado">¿La foto tiene una persona puesta la prenda? Tocá el botón y Gemini deja solo la prenda.</p>
     <label class="campo-d">Precio<input id="dPrecio" inputmode="numeric" placeholder="$"></label>
     <label class="campo-d">Link<span class="fila-link"><input id="dLink" placeholder="https://…" autocomplete="off"><button type="button" id="dPegarLink">📋 Pegar</button></span></label>
@@ -2154,23 +2154,36 @@ async function hojaDeseo(p, nuevo = false) {
   const orig = { frente: p.frente, forma: p.forma, color: p.color, recortada: p.recortada };
   const prev = hojaPanel.querySelector(".deseo-prev"), est = $("dEstado"), bSM = $("dSinModelo");
   bSM.onclick = async () => {
-    const ia = await modIA, m = await modP, D = await modD;
+    const ia = await modIA;
     bSM.disabled = true;
     try {
       if (!(await ia.puterConectado())) { est.textContent = "Conectá tu cuenta gratis de Puter (la misma del look con IA)…"; if (!(await ia.conectarPuter())) throw new Error("sin-cuenta"); }
-      const que = m.tipoInfo($("dTipo").value)[1] + ($("dNombre").value.trim() ? ` (${$("dNombre").value.trim()})` : "");
-      const blob = await ia.sacarModeloPuter(orig.frente, que, t => est.textContent = t);
-      est.textContent = "Recortando…";
-      const c = await m.cargarImagen(blob);
-      const res = (await recortarConIA(c)) || m.borrarFondo(c, 30);
-      const b = await m.aBlob(res);
-      Object.assign(p, { frente: b, forma: b, color: D.analizarFoto(res).color, recortada: transparencia(res) > 0.03 });
-      prev.src = URL.createObjectURL(b); URLS.delete(p.id); URLS_SM.delete(p.id);
-      est.textContent = "✓ Listo. Si no te gusta cómo quedó, tocá el botón de nuevo o volvé a la original."; $("dDeshacer").hidden = false;
+      await aplicar(await ia.sacarModeloPuter(orig.frente, que(), t => est.textContent = t));
     } catch (e) {
-      est.textContent = e.message === "sin-cuenta" ? "Para sacar al modelo necesitás conectar Puter (es gratis)." : "No se pudo: " + e.message;
+      $("dGemApp").hidden = false;
+      est.innerHTML = (e.message === "sin-cuenta" ? "No se conectó Puter." : "Gemini adentro de la app no respondió (puede ser que se terminó el cupo gratis).") +
+        " Hacelo gratis en la app de Gemini: tocá <b>Abrir en Gemini</b>, elegí Gemini, pegá el pedido (ya está copiado) y enviá. Cuando aparezca la prenda, mantenela apretada, tocá <b>Copiar</b>, volvé y tocá <b>📋 Pegar resultado</b>.";
     }
     bSM.disabled = false;
+  };
+  const que = () => { const n = $("dNombre").value.trim(); return ($("dTipo").selectedOptions[0]?.text || "prenda") + (n ? ` (${n})` : ""); };
+  const aplicar = async blob => {
+    const m = await modP, D = await modD;
+    est.textContent = "Recortando…";
+    const c = await m.cargarImagen(blob);
+    const res = transparencia(c) > 0.03 ? recortarBorde(c) : (await recortarConIA(c)) || m.borrarFondo(c, 30);
+    const b = await m.aBlob(res);
+    Object.assign(p, { frente: b, forma: b, color: D.analizarFoto(res).color, recortada: transparencia(res) > 0.03 });
+    prev.src = URL.createObjectURL(b); URLS.delete(p.id); URLS_SM.delete(p.id);
+    est.textContent = "✓ Listo. Si no te gusta cómo quedó, probá de nuevo o volvé a la original."; $("dDeshacer").hidden = false; $("dGemApp").hidden = true;
+  };
+  $("dAbrirGem").onclick = async () => { try { await (await modIA).sacarModeloApp(orig.frente, que()); } catch (e) { if (e.name !== "AbortError") est.textContent = "No se pudo compartir: " + e.message; } };
+  $("dPegarGem").onclick = async () => {
+    try {
+      const items = await navigator.clipboard.read();
+      for (const it of items) { const t = it.types.find(t => t.startsWith("image/")); if (t) { await aplicar(await it.getType(t)); return; } }
+      est.textContent = "No hay ninguna imagen copiada. En Gemini mantené apretada la prenda, tocá Copiar y volvé.";
+    } catch (e) { est.textContent = "No se pudo pegar: " + e.message; }
   };
   $("dDeshacer").onclick = () => { Object.assign(p, orig); prev.src = URL.createObjectURL(orig.frente); URLS.delete(p.id); URLS_SM.delete(p.id); $("dDeshacer").hidden = true; est.textContent = "Volviste a la foto original."; };
   $("dOk").onclick = async () => {
