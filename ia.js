@@ -198,29 +198,68 @@ Generá una foto de producto de esa prenda sola, sin la persona (sin cara, manos
 Mantené exactamente los mismos colores, tela, estampados, logos y detalles. Fondo blanco liso, sin sombras fuertes, la prenda centrada y ocupando casi todo el cuadro.`;
 }
 
-// Segunda opción adentro de la app (gratis, cupo diario de Hugging Face): FLUX Kontext con la lámina (vos + prendas).
-// La calidad es menor que Gemini y puede cambiarte un poco la cara.
+// Descripción en inglés de cada prenda (FLUX/Qwen entienden mejor inglés)
+const EN = { gorra: "baseball cap", gorro: "beanie", sombrero: "hat", vincha: "headband", remera: "t-shirt", musculosa: "tank top", top: "crop top", blusa: "blouse",
+  camisa: "button-up shirt", chomba: "polo shirt", body: "bodysuit", vestido: "dress", buzo: "sweatshirt", sweater: "sweater", cardigan: "cardigan", campera: "jacket",
+  camperon: "puffer coat", tapado: "long coat", short: "shorts", bermuda: "bermuda shorts", pollera: "skirt", malla: "swim trunks", bikini: "bikini", jean: "jeans",
+  pantalon: "trousers", jogging: "sweatpants", calzas: "leggings", zapatillas: "sneakers", ojotas: "flip-flops", sandalias: "sandals", borcegos: "combat boots",
+  botas: "boots", zapatos: "dress shoes", chatitas: "ballet flats", tacos: "high heels", reloj: "wristwatch", mochila: "backpack", rinonera: "fanny pack",
+  bolso: "duffel bag", cartera: "handbag", bufanda: "scarf", guantes: "gloves", anteojos: "sunglasses", cinturon: "belt" };
+function colorEn(hex) {
+  if (!hex) return "";
+  const n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+  if (mx - mn < 25) return l < 60 ? "black" : l < 140 ? "dark gray" : l < 210 ? "light gray" : "white";
+  const h = (mx === r ? ((g - b) / (mx - mn)) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4) * 60, hh = (h + 360) % 360;
+  const base = hh < 15 || hh >= 345 ? "red" : hh < 40 ? (l < 110 ? "brown" : "orange") : hh < 65 ? (l < 110 ? "olive" : "yellow") : hh < 160 ? "green" : hh < 200 ? "teal" : hh < 255 ? "blue" : hh < 290 ? "purple" : "pink";
+  return (l < 70 ? "dark " : l > 190 ? "light " : "") + base;
+}
+const descEn = p => `${colorEn(p.color)} ${EN[p.tipo] || "garment"}`.trim();
+function pedidoEn(prendas, dondeRopa) {
+  const lista = prendas.map((p, i) => `${dondeRopa(i)}: ${descEn(p)}`).join("; ");
+  return `Virtual try-on. Dress the person in exactly these items, copying each one faithfully (same color, print, logo, shape): ${lista}.
+Keep the exact same person: same face, hair, skin tone, height and body shape, same pose. Full body, front view, standing, plain white background, realistic photo. Every item must be visible (including headwear and the exact footwear).`;
+}
+// Segunda opción adentro de la app (gratis, cupo diario de Hugging Face). Primero Qwen (varias imágenes), después FLUX Kontext con la lámina.
+const QWEN = ["linoyts/Qwen-Image-Edit-2509-Fast", "Qwen/Qwen-Image-Edit-2509"];
 const KONTEXT = ["black-forest-labs/FLUX.1-Kontext-Dev", "zerogpu-aoti/FLUX.1-Kontext-Dev"];
 const urls = x => !x ? [] : typeof x === "string" ? (/^(https?:|data:|blob:)/.test(x) ? [x] : []) : Array.isArray(x) ? x.flatMap(urls) : x.url ? [x.url] : x.image ? urls(x.image) : Object.values(x).flatMap(urls);
-export async function generarKontext(lamina, prendas, alEstado = () => {}) {
-  const { Client, handle_file } = await import(GRADIO);
-  const lista = prendas.map(p => p.nombre).join(", ");
-  const prompt = `The person on the left is now wearing the clothes shown on the right (${lista}): same colors, prints and details. Show only that person, full body, front view, standing, on a plain white background. Remove the clothing items on the right.`;
+async function correrEspacio(esp, ruta, datos, nombre, alEstado) {
+  const { Client } = await import(GRADIO);
+  const app = await Client.connect(esp);
+  const job = app.submit(ruta, datos);
+  for await (const ev of job) {
+    if (ev.type === "status") {
+      if (ev.stage === "error") throw new Error(ev.message || "error del servicio");
+      if (ev.queue && ev.position != null) alEstado(`${nombre}: en cola, puesto ${ev.position + 1}…`);
+    }
+    if (ev.type === "data") { const u = urls(ev.data[0]); if (u.length) return await (await fetch(u[u.length - 1])).blob(); throw new Error("respuesta sin imagen"); }
+  }
+  throw new Error("no llegó ninguna imagen");
+}
+export async function generarKontext(lamina, prendas, alEstado = () => {}, fotoYo = null) {
+  const { handle_file } = await import(GRADIO);
   const fallas = [];
+  if (fotoYo) {
+    const imgs = [await sobreBlanco(fotoYo), ...await Promise.all(prendas.slice(0, 5).map(p => sobreBlanco(p.frente)))];
+    const prompt = pedidoEn(prendas.slice(0, 5), i => `item from image ${i + 2}`).replace("Dress the person", "Dress the person from image 1");
+    for (const esp of QWEN) {
+      try {
+        alEstado("Probando con otra IA gratis (Qwen)… puede tardar un minuto.");
+        const blob = await correrEspacio(esp, "/infer", [imgs.map(b => ({ image: handle_file(b), caption: null })), prompt, 0, true, 1, 8, null, null, false], "Qwen", alEstado);
+        return { blob, servicio: "Qwen" };
+      } catch (e) { fallas.push(`${esp}: ${e.message || e}`); }
+    }
+  }
+  const prompt = pedidoEn(prendas, () => "shown on the right").replace("Dress the person", "Dress the person on the left") + " Remove the separate clothing items on the right; show only the dressed person.";
   for (const esp of KONTEXT) {
     try {
       alEstado("Probando con otra IA gratis (FLUX)… puede tardar un minuto.");
-      const app = await Client.connect(esp);
-      const job = app.submit("/infer", [handle_file(lamina), prompt, 42, true, 2.5, 28]);
-      for await (const ev of job) {
-        if (ev.type === "status") {
-          if (ev.stage === "error") throw new Error(ev.message || "error del servicio");
-          if (ev.queue && ev.position != null) alEstado(`FLUX: en cola, puesto ${ev.position + 1}…`);
-        }
-        if (ev.type === "data") { const u = urls(ev.data[0]); if (u.length) return await (await fetch(u[u.length - 1])).blob(); throw new Error("respuesta sin imagen"); }
-      }
-      throw new Error("no llegó ninguna imagen");
+      return { blob: await correrEspacio(esp, "/infer", [handle_file(lamina), prompt, 42, true, 2.5, 28], "FLUX", alEstado), servicio: "FLUX" };
     } catch (e) { fallas.push(`${esp}: ${e.message || e}`); }
   }
   throw new Error(fallas.join(" · "));
+}
+// ¿Le queda saldo gratis a la cuenta de Puter este mes? (si no se puede saber, asumo que sí)
+export async function puterSinSaldo() {
+  try { const p = await cargarPuter(); const u = await p.auth.getMonthlyUsage(); const r = u?.allowanceInfo?.remaining; return typeof r === "number" && r <= 0; } catch (e) { return false; }
 }

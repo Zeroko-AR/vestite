@@ -1119,12 +1119,12 @@ async function probarAuto() {
 // Si Puter dijo "sin saldo", no lo vuelvo a intentar solo hasta el mes que viene (se renueva cada mes)
 const mesHoy = () => new Date().toISOString().slice(0, 7);
 const puterSinCupo = () => localStorage.getItem("placard-puterSinCupo") === mesHoy();
-const marcarSinCupo = e => { if (/insufficient|funds|balance|402|saldo/i.test(String(e?.message || e))) localStorage.setItem("placard-puterSinCupo", mesHoy()); };
+const marcarSinCupo = e => { if (/insufficient|fund|balance|402|saldo|credit|upgrade|enough|cupo/i.test(String(e?.message || e))) localStorage.setItem("placard-puterSinCupo", mesHoy()); };
 async function correrPuter(yo, sel, forzar = false) {
   const ia = await modIA, est = document.getElementById("estadoHF");
   document.getElementById("iaPuter").hidden = true;
   try {
-    if (puterSinCupo() && !forzar) throw new Error("sin cupo este mes");
+    if (!forzar && (puterSinCupo() || await ia.puterSinSaldo())) throw new Error("sin cupo este mes");
     const blob = await ia.generarPuter(yo, sel, t => est.textContent = t, fondoLook());
     mostrarResultadoIA(blob);
     est.textContent = "¡Listo! Tu look hecho con Gemini.";
@@ -1134,9 +1134,9 @@ async function correrPuter(yo, sel, forzar = false) {
     marcarSinCupo(e);
     aviso(puterSinCupo() ? "Gemini no tiene cupo gratis este mes: uso otra IA gratis." : "Gemini no pudo esta vez. Pruebo con otra IA gratis.");
     try {
-      const blob = await ia.generarKontext(laminaActual || await ia.armarLamina(yo, sel), sel, t => est.textContent = t);
-      mostrarResultadoIA(blob);
-      est.textContent = "¡Listo! Hecho con otra IA gratis (FLUX). Puede cambiarte un poco la cara.";
+      const r = await ia.generarKontext(laminaActual || await ia.armarLamina(yo, sel), sel, t => est.textContent = t, yo);
+      mostrarResultadoIA(r.blob);
+      est.textContent = `¡Listo! Hecho con otra IA gratis (${r.servicio}). Puede cambiarte un poco la cara.`;
       document.getElementById("btnPuter").textContent = "✨ Probar Gemini otra vez"; document.getElementById("iaPuter").hidden = false;
       return;
     } catch (e2) { console.warn("FLUX", e2); }
@@ -2306,7 +2306,7 @@ async function hojaDeseo(p, nuevo = false) {
     const ia = await modIA;
     bSM.disabled = true;
     try {
-      if (puterSinCupo()) throw new Error("Gemini no tiene cupo gratis este mes");
+      if (puterSinCupo() || await ia.puterSinSaldo()) throw new Error("Gemini no tiene cupo gratis este mes");
       if (!(await ia.puterConectado())) { est.textContent = "Conectá tu cuenta gratis de Puter (la misma del look con IA)…"; if (!(await ia.conectarPuter())) throw new Error("sin-cuenta"); }
       await aplicar(await ia.sacarModeloPuter(orig.frente, que(), t => est.textContent = t));
     } catch (e) {
