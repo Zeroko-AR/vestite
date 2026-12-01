@@ -370,7 +370,7 @@
   /* iPhone: con letra de 16px o más no hace zoom al tocar un casillero */
   @supports (-webkit-touch-callout: none) { input:not([type=range]):not([type=checkbox]):not([type=radio]), select, textarea, [contenteditable] { font-size: max(16px, 1em) !important; } }
   .fila-ia input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid #ccd; font: inherit; } .pasos-hf { padding-left: 20px; margin: 6px 0; } .pasos-hf li { margin: 4px 0; }
-  .gem-app { background: var(--card, #fff); border: 2px solid #f5c542; border-radius: 16px; padding: 12px 14px; margin: 10px 0; } .gem-tit { font-weight: 700; margin: 0 0 4px; } .gem-pasos { padding-left: 22px; margin: 6px 0 10px; font-size: 15px; line-height: 1.45; color: var(--texto); } .gem-pasos li { margin: 6px 0; } .gem-app .ancho { width: 100%; margin-bottom: 8px; } .gem-aviso { font-size: 14px; color: #b3261e; margin: 6px 0 0; min-height: 0; } .gem-tit { font-size: 16px; }
+  .gem-app { margin: 10px 0; } .gem-tit { font-weight: 700; margin: 0 0 4px; } .gem-pasos { padding-left: 22px; margin: 6px 0 10px; font-size: 15px; line-height: 1.45; color: var(--texto); } .gem-pasos li { margin: 6px 0; } .gem-app .ancho { width: 100%; margin-bottom: 8px; } .gem-aviso { font-size: 14px; color: #b3261e; margin: 6px 0 0; min-height: 0; } .gem-tit { font-size: 16px; }
   @keyframes latido { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } } .latido { animation: latido .9s ease-in-out 4; box-shadow: 0 0 0 3px #f5c542; }
   .ia-detalle { font-size: 12px; opacity: .75; margin: 4px 0; } .ia-detalle p { margin: 4px 0; word-break: break-word; }
   .acc-look { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 2px 16px 4px; }
@@ -719,10 +719,8 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
   <div id="probarListo" hidden>
     <div class="ia-estado"><img id="lamina" alt="Tu foto y las prendas"><p id="estadoHF">Preparando…</p></div>
     <div class="gem-app" id="iaGemApp" hidden>
-      <p class="gem-tit">⭐ Para un look bien hecho: app de Gemini <small>(gratis, ~20 por día)</small></p>
-      <ol class="gem-pasos"><li>Tocá <b>Abrir Gemini</b>. Se abre Gemini con la imagen ya copiada: mantené apretado donde se escribe, tocá <b>Pegar</b> y enviá.</li><li>Cuando te haga el look, mantené apretada la imagen y tocá <b>Guardar en Fotos</b> (o <b>Copiar</b>).</li><li>Volvé acá y tocá <b>Elegir de Fotos</b> (o <b>Pegar</b>).</li></ol>
       <button class="guardar ancho" id="gemAbrir">✨ Abrir Gemini</button>
-      <div class="fila-ia"><button class="sec" id="gemFotos">🖼️ Elegir de Fotos</button><button class="sec" id="gemPegar">📋 Pegar</button></div>
+      <div class="fila-ia" id="gemTraer" hidden><button class="sec" id="gemFotos">🖼️ Elegir de Fotos</button><button class="sec" id="gemPegar">📋 Pegar</button></div>
       <input type="file" id="gemArchivo" accept="image/*" hidden>
       <div class="zona-pegar" id="gemZona" contenteditable="true" hidden inputmode="none">Mantené apretado acá y tocá <b>Pegar</b></div>
       <p class="gem-aviso" id="gemAviso"></p>
@@ -1115,7 +1113,7 @@ async function probarAuto() {
   const m = await modP, ia = await modIA;
   const est = document.getElementById("estadoHF"), out = document.getElementById("resultadoHF");
   const acc = document.getElementById("iaAcciones"), resp = document.getElementById("iaRespaldo");
-  out.hidden = true; acc.hidden = true; resp.hidden = true; document.getElementById("iaPuter").hidden = true; document.getElementById("iaAcciones2").hidden = false; document.getElementById("avisoIA").textContent = ""; document.getElementById("iaGemApp").hidden = true;
+  out.hidden = true; acc.hidden = true; resp.hidden = true; document.getElementById("iaPuter").hidden = true; document.getElementById("iaAcciones2").hidden = false; document.getElementById("avisoIA").textContent = ""; document.getElementById("iaGemApp").hidden = true; document.getElementById("gemTraer").hidden = true;
   document.querySelectorAll(".btn-agregar-ia").forEach(x => x.remove());
   const yo = await m.leerAjuste("miFoto");
   document.getElementById("probarSinFoto").hidden = !!yo;
@@ -1233,7 +1231,7 @@ async function correrHF(yo) {
     resp.hidden = !document.getElementById("iaGemApp").hidden;
     resultadoBlob = await (await fetch(r.url)).blob().catch(() => null);
   } catch (e) {
-    est.textContent = "No se pudo con las IAs automáticas. Hacelo con la app de Gemini (cuadro amarillo).";
+    est.textContent = "No se pudo con las IAs automáticas. Tocá ✨ Abrir Gemini.";
     resp.hidden = !document.getElementById("iaGemApp").hidden;
   }
 }
@@ -1339,8 +1337,8 @@ document.getElementById("gemAbrir").onclick = () => {
     copiado = navigator.clipboard.write([item]);
   } catch (e) { copiado = Promise.reject(e); }
   const a = document.createElement("a"); a.href = "https://gemini.google.com/app"; a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove();
-  esperandoGemini = true;
-  copiado.then(() => aviso("Imagen copiada: en Gemini mantené apretado, tocá Pegar y enviá"))
+  esperandoGemini = true; document.getElementById("gemTraer").hidden = false;
+  copiado.then(() => aviso("Imagen copiada: en Gemini tocá Pegar y enviá"))
     .catch(() => { document.getElementById("gemAviso").textContent = "No se pudo copiar la imagen sola. Probá de nuevo o usá Otras formas."; });
 };
 // Traer el look desde Gemini: de Fotos (lo más seguro en iPhone) o del portapapeles (imagen, HTML o link)
