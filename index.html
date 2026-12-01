@@ -2607,10 +2607,14 @@ document.getElementById("sugerir").onclick = async () => {
     return slot.id === "cabeza" ? [{ nada: true }, ...propias] : propias;
   });
   let mejor = null;
+  // Para que alterne: lo que ya está puesto y lo último que sugirió restan puntos
+  const actuales = new Set(Object.values(seleccion()).filter(p => p && p.id).map(p => p.id));
+  const recientes = (window.__sugeridas ||= []);
   for (let k = 0; k < 400; k++) {
     const combo = opciones.map(o => o[Math.floor(Math.random() * o.length)]);
     const reales = combo.filter(p => p && p.id);
-    let puntos = Math.random() * 1.2;
+    let puntos = Math.random() * 3;
+    for (const p of reales) { if (actuales.has(p.id)) puntos -= 1.5; puntos -= recientes.filter(f => f.includes(p.id)).length * 0.8; }
     for (const p of reales) {
       puntos += Math.min(afin[p.id] || 0, 6) * 0.6;
       if (p.color && fav.some(f => distColor(f, p.color) < 70)) puntos += 1;
@@ -2624,11 +2628,10 @@ document.getElementById("sugerir").onclick = async () => {
     if (!combinaDeporte(reales)) puntos -= 100; // botines, botas de nieve…: solo con ropa de su tipo
     const firma = SLOTS.map((sl, n) => combo[n] && combo[n].id || null).join("|");
     if (outfits.some(o => SLOTS.map(sl => o.prendas[sl.id] || null).join("|") === firma)) puntos -= 5; // que proponga algo nuevo
+    if (recientes.includes(firma)) puntos -= 8;
     if (!mejor || puntos > mejor.puntos) mejor = { combo, puntos };
   }
-  SLOTS.forEach((slot, n) => {
-    const p = mejor.combo[n]; if (!p) return;
-  });
+  recientes.push(SLOTS.map((sl, n) => mejor.combo[n] && mejor.combo[n].id || null).join("|")); if (recientes.length > 6) recientes.shift();
   guardar();
   SLOTS.forEach((slot, n) => {
     const p = mejor.combo[n]; if (!p) return;

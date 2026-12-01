@@ -225,11 +225,15 @@ const KONTEXT = ["black-forest-labs/FLUX.1-Kontext-Dev", "zerogpu-aoti/FLUX.1-Ko
 const urls = x => !x ? [] : typeof x === "string" ? (/^(https?:|data:|blob:)/.test(x) ? [x] : []) : Array.isArray(x) ? x.flatMap(urls) : x.url ? [x.url] : x.image ? urls(x.image) : Object.values(x).flatMap(urls);
 async function correrEspacio(esp, ruta, datos, nombre, alEstado, entrada = null) {
   const { Client } = await import(GRADIO);
-  const app = await Client.connect(esp);
+  let app;
+  try { app = await Client.connect(esp); } catch (e) { throw new Error(traducirFalla(String(e?.message || e))); }
   const job = app.submit(ruta, datos);
+  let ultimo = "";
   for await (const ev of job) {
+    if (ev.type === "log" && ev.log) ultimo = ev.log;
     if (ev.type === "status") {
-      if (ev.stage === "error") throw new Error(ev.message || "error del servicio");
+      if (ev.message) ultimo = ev.message;
+      if (ev.stage === "error") throw new Error(traducirFalla(ev.message || ultimo || "error del servicio"));
       if (ev.queue && ev.position != null) alEstado(`${nombre}: en cola, puesto ${ev.position + 1}…`);
     }
     if (ev.type === "data") {
@@ -247,7 +251,13 @@ async function correrEspacio(esp, ruta, datos, nombre, alEstado, entrada = null)
       return mejor.b;
     }
   }
-  throw new Error("no llegó ninguna imagen");
+  throw new Error(ultimo ? traducirFalla(ultimo) : "terminó sin devolver imagen (seguramente se agotó el cupo gratis de hoy)");
+}
+// Pasa a castellano los errores típicos de Hugging Face
+function traducirFalla(m) {
+  if (/quota|GPU.*(exceed|limit)|ZeroGPU/i.test(m)) return "se agotó el cupo gratis de GPU de hoy (" + m.slice(0, 80) + ")";
+  if (/app config|503|sleeping|paused|runtime error/i.test(m)) return "el servicio está apagado o caído";
+  return m;
 }
 async function huella(blob) {
   const im = await createImageBitmap(blob), c = document.createElement("canvas"); c.width = c.height = 24;
