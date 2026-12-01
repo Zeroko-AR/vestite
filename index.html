@@ -2619,6 +2619,17 @@ document.getElementById("sugerir").onclick = async () => {
     if (i >= 0) indice[claveIdx(slot)] = i;
     filas[slot.id].querySelectorAll(".switch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.grupo === grupoDe(slot))));
   });
+  // Accesorios: 0 a 2 que combinen de color con el look, en temporada, sin repetir tipo ni grupo (una sola cartera/mochila/bolso)
+  {
+    const look = mejor.combo.filter(p => p && p.id), cols = look.map(p => p.color).filter(Boolean);
+    const bolsa = t => ["mochila", "rinonera", "bolso", "cartera"].includes(t) ? "bolsa" : t;
+    const cand = ACCESORIOS().filter(p => !p.deseo && !p.noDisponible && enTemporada(p) && !cols.some(cc => p.color && chocan(cc, p.color)) && combinaDeporte([...look, p]))
+      .map(p => ({ p, s: Math.random() * 1.5 + Math.min(afin[p.id] || 0, 6) * 0.5 + (p.color && fav.some(f => distColor(f, p.color) < 70) ? 1 : 0) + look.reduce((a, q) => a + Math.min(par[clave(p.id, q.id)] || 0, 4) * 0.4, 0) }))
+      .sort((x, y) => y.s - x.s);
+    const n = cand.length ? Math.min(cand.length, Math.random() < 0.35 ? 1 : 2) : 0, elegidos = [], usados = new Set();
+    for (const { p } of cand) { if (elegidos.length >= n) break; if (usados.has(bolsa(p.tipo))) continue; usados.add(bolsa(p.tipo)); elegidos.push(p.id); }
+    accLook = elegidos; guardarAcc();
+  }
   guardarIndice(); pintarCollage();
   // Por qué te lo sugirió (para la nota que acompaña)
   const reales = mejor.combo.filter(p => p && p.id), razones = [];
