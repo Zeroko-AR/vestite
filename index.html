@@ -369,6 +369,7 @@
   .outfit .cor { position: absolute; top: 4px; left: 8px; color: #ff4d6d; font-size: 14px; }
   /* iPhone: con letra de 16px o más no hace zoom al tocar un casillero */
   @supports (-webkit-touch-callout: none) { input:not([type=range]):not([type=checkbox]):not([type=radio]), select, textarea, [contenteditable] { font-size: max(16px, 1em) !important; } }
+  .ia-detalle { font-size: 12px; opacity: .75; margin: 4px 0; } .ia-detalle p { margin: 4px 0; word-break: break-word; }
   .acc-look { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 2px 16px 4px; }
   .acc-look[hidden] { display: none; }
   .acc-cuadro { position: relative; width: 52px; height: 52px; border-radius: 14px; border: 0; background: var(--card, #fff); box-shadow: 0 2px 8px rgba(28,42,74,.12); padding: 4px; }
@@ -1126,6 +1127,13 @@ const mesHoy = () => new Date().toISOString().slice(0, 7);
 const diaHoy = () => new Date().toISOString().slice(0, 10);
 const puterSinCupo = () => { const v = localStorage.getItem("placard-puterSinCupo"); return v === mesHoy() || v === diaHoy(); };
 const marcarSinCupo = e => { const t = String(e?.message || e); if (/sin-cuenta/.test(t)) return; localStorage.setItem("placard-puterSinCupo", /insufficient|fund|balance|402|saldo|credit|upgrade|enough|cupo/i.test(t) ? mesHoy() : diaHoy()); };
+// Muestra por qué falló cada IA (para poder arreglarlo)
+function detalleIA(fallas) {
+  let d = document.getElementById("iaDetalle");
+  if (!d) { d = document.createElement("details"); d.id = "iaDetalle"; d.className = "ia-detalle"; document.getElementById("estadoHF").parentElement.after(d); }
+  d.hidden = !fallas?.length; d.innerHTML = "<summary>Ver por qué fallaron las otras IAs</summary>"; 
+  for (const f of fallas || []) { const p = document.createElement("p"); p.textContent = f; d.appendChild(p); }
+}
 async function correrPuter(yo, sel, forzar = false) {
   const ia = await modIA, est = document.getElementById("estadoHF");
   document.getElementById("iaPuter").hidden = true;
@@ -1143,9 +1151,10 @@ async function correrPuter(yo, sel, forzar = false) {
       const r = await ia.generarKontext(laminaActual || await ia.armarLamina(yo, sel), sel, t => est.textContent = t, yo);
       mostrarResultadoIA(r.blob);
       est.textContent = `¡Listo! Hecho con otra IA gratis (${r.servicio}). Puede cambiarte un poco la cara.`;
+      detalleIA(r.fallas);
       document.getElementById("btnPuter").textContent = "✨ Probar Gemini otra vez"; document.getElementById("iaPuter").hidden = false;
       return;
-    } catch (e2) { console.warn("FLUX", e2); }
+    } catch (e2) { console.warn("IA gratis", e2); detalleIA(e2.fallas || [String(e2.message || e2)]); }
     correrHF(yo);
   }
 }

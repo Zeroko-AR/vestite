@@ -234,11 +234,17 @@ async function correrEspacio(esp, ruta, datos, nombre, alEstado, entrada = null)
     }
     if (ev.type === "data") {
       // Algunas devuelven [entrada, resultado]: me quedo con la que NO se parece a lo que mandé
-      for (const u of urls(ev.data[0]).reverse()) {
+      // Me quedo con la imagen MÁS distinta a lo que mandé; si todas son casi iguales, falló
+      let mejor = null;
+      for (const u of urls(ev.data[0])) {
         const b = await (await fetch(u)).blob().catch(() => null);
-        if (b && b.size > 1000 && !(entrada && await parecidas(b, entrada))) return b;
+        if (!b || b.size < 1000) continue;
+        const d = entrada ? await distancia(b, entrada) : 99;
+        if (!mejor || d > mejor.d) mejor = { b, d };
       }
-      throw new Error("devolvió la misma imagen, sin cambios");
+      if (!mejor) throw new Error("respuesta sin imagen");
+      if (mejor.d < 18) throw new Error(`devolvió la misma imagen, sin cambios (dif ${mejor.d.toFixed(0)})`);
+      return mejor.b;
     }
   }
   throw new Error("no llegó ninguna imagen");
@@ -249,11 +255,12 @@ async function huella(blob) {
   for (let i = 0; i < d.length; i += 4) h.push((d[i] + d[i + 1] + d[i + 2]) / 3);
   return { h, r: im.width / im.height };
 }
-async function parecidas(a, b) {
+// 0 = iguales; cuanto más alto, más distintas (ignora un poco el cambio de tamaño)
+async function distancia(a, b) {
   const [x, y] = await Promise.all([huella(a), huella(b)]);
-  if (Math.abs(x.r - y.r) > 0.08) return false;
+  if (Math.abs(x.r - y.r) > 0.3) return 99;
   let s = 0; for (let i = 0; i < x.h.length; i++) s += Math.abs(x.h[i] - y.h[i]);
-  return s / x.h.length < 14;
+  return s / x.h.length;
 }
 export async function generarKontext(lamina, prendas, alEstado = () => {}, fotoYo = null) {
   const { handle_file } = await import(GRADIO);
@@ -265,18 +272,18 @@ export async function generarKontext(lamina, prendas, alEstado = () => {}, fotoY
       try {
         alEstado("Probando con otra IA gratis (Qwen)… puede tardar un minuto.");
         const blob = await correrEspacio(esp, "/infer", [imgs.map(b => ({ image: handle_file(b), caption: null })), prompt, 0, true, 1, 8, null, null, false], "Qwen", alEstado, imgs[0]);
-        return { blob, servicio: "Qwen" };
-      } catch (e) { fallas.push(`${esp}: ${e.message || e}`); }
+        return { blob, servicio: "Qwen", fallas };
+      } catch (e) { fallas.push(`Qwen (${esp.split("/")[0]}): ${e.message || e}`); }
     }
   }
   const prompt = pedidoEn(prendas, () => "shown on the right").replace("Dress the person", "Dress the person on the left") + " Remove the separate clothing items on the right; show only the dressed person.";
   for (const esp of KONTEXT) {
     try {
       alEstado("Probando con otra IA gratis (FLUX)… puede tardar un minuto.");
-      return { blob: await correrEspacio(esp, "/infer", [handle_file(lamina), prompt, 42, true, 2.5, 28], "FLUX", alEstado, lamina), servicio: "FLUX" };
-    } catch (e) { fallas.push(`${esp}: ${e.message || e}`); }
+      return { blob: await correrEspacio(esp, "/infer", [handle_file(lamina), prompt, 42, true, 2.5, 28], "FLUX", alEstado, lamina), servicio: "FLUX", fallas };
+    } catch (e) { fallas.push(`FLUX (${esp.split("/")[0]}): ${e.message || e}`); }
   }
-  throw new Error(fallas.join(" · "));
+  const err = new Error("ninguna IA gratis pudo"); err.fallas = fallas; throw err;
 }
 // ¿Le queda saldo gratis a la cuenta de Puter este mes? (si no se puede saber, asumo que sí)
 export async function puterSinSaldo() {
