@@ -191,7 +191,7 @@
                  border-radius: 6px; }
   .guardar { width: 100%; margin-top: 8px; padding: 12px; font-size: 16px; border: 0; border-radius: 8px;
              background: #555; color: #fff; }
-  .aviso { text-align: center; font-size: 13px; color: #2e7d32; height: 20px; margin-top: 8px; }
+  .aviso { text-align: center; font-size: 13px; color: #2e7d32; min-height: 20px; margin-top: 8px; }
   #misprendas, #agregar { flex: 1; overflow-y: auto; padding: 4px 16px 24px; }
   #listaPrendas h3 { font-size: 13px; color: #777; font-weight: 600; margin: 18px 0 8px; }
   .grilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -370,7 +370,7 @@
   /* iPhone: con letra de 16px o más no hace zoom al tocar un casillero */
   @supports (-webkit-touch-callout: none) { input:not([type=range]):not([type=checkbox]):not([type=radio]), select, textarea, [contenteditable] { font-size: max(16px, 1em) !important; } }
   .fila-ia input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid #ccd; font: inherit; } .pasos-hf { padding-left: 20px; margin: 6px 0; } .pasos-hf li { margin: 4px 0; }
-  .gem-app { background: var(--card, #fff); border: 2px solid #f5c542; border-radius: 16px; padding: 12px 14px; margin: 10px 0; } .gem-tit { font-weight: 700; margin: 0 0 4px; } .gem-pasos { padding-left: 20px; margin: 4px 0 8px; } .gem-pasos li { margin: 3px 0; }
+  .gem-app { background: var(--card, #fff); border: 2px solid #f5c542; border-radius: 16px; padding: 12px 14px; margin: 10px 0; } .gem-tit { font-weight: 700; margin: 0 0 4px; } .gem-pasos { padding-left: 22px; margin: 6px 0 10px; font-size: 15px; line-height: 1.45; color: var(--texto); } .gem-pasos li { margin: 6px 0; } .gem-app .ancho { width: 100%; margin-bottom: 8px; } .gem-aviso { font-size: 14px; color: #b3261e; margin: 6px 0 0; min-height: 0; } .gem-tit { font-size: 16px; }
   @keyframes latido { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } } .latido { animation: latido .9s ease-in-out 4; box-shadow: 0 0 0 3px #f5c542; }
   .ia-detalle { font-size: 12px; opacity: .75; margin: 4px 0; } .ia-detalle p { margin: 4px 0; word-break: break-word; }
   .acc-look { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 2px 16px 4px; }
@@ -720,8 +720,12 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
     <div class="ia-estado"><img id="lamina" alt="Tu foto y las prendas"><p id="estadoHF">Preparando…</p></div>
     <div class="gem-app" id="iaGemApp" hidden>
       <p class="gem-tit">⭐ Para un look bien hecho: app de Gemini <small>(gratis, ~20 por día)</small></p>
-      <ol class="nota gem-pasos"><li>Tocá <b>Abrir Gemini</b> y elegí Gemini (el texto ya va copiado: pegalo).</li><li>Cuando te muestre el look, mantené apretada la imagen y tocá <b>Copiar</b>.</li><li>Volvé acá y tocá <b>Pegar mi look</b>.</li></ol>
-      <div class="fila-ia"><button class="guardar" id="gemAbrir">✨ Abrir Gemini</button><button class="sec" id="gemPegar">📋 Pegar mi look</button></div>
+      <ol class="gem-pasos"><li>Tocá <b>Abrir Gemini</b>. Se abre Gemini con la imagen ya copiada: mantené apretado donde se escribe, tocá <b>Pegar</b> y enviá.</li><li>Cuando te haga el look, mantené apretada la imagen y tocá <b>Guardar en Fotos</b> (o <b>Copiar</b>).</li><li>Volvé acá y tocá <b>Elegir de Fotos</b> (o <b>Pegar</b>).</li></ol>
+      <button class="guardar ancho" id="gemAbrir">✨ Abrir Gemini</button>
+      <div class="fila-ia"><button class="sec" id="gemFotos">🖼️ Elegir de Fotos</button><button class="sec" id="gemPegar">📋 Pegar</button></div>
+      <input type="file" id="gemArchivo" accept="image/*" hidden>
+      <div class="zona-pegar" id="gemZona" contenteditable="true" hidden inputmode="none">Mantené apretado acá y tocá <b>Pegar</b></div>
+      <p class="gem-aviso" id="gemAviso"></p>
     </div>
     <img id="resultadoHF" alt="Tu outfit puesto" hidden>
     <div id="iaPuter" hidden>
@@ -1163,6 +1167,7 @@ async function correrPuter(yo, sel, forzar = false) {
     marcarSinCupo(e);
     aviso(puterSinCupo() ? "Gemini no tiene cupo gratis este mes: uso otra IA gratis." : "Gemini no pudo esta vez. Pruebo con otra IA gratis.");
     document.getElementById("iaGemApp").hidden = false; // la opción de mejor calidad, siempre a mano
+    document.getElementById("iaRespaldo").hidden = true; // es lo mismo que el cuadro amarillo: no lo repito
     setTimeout(ofrecerHF, 1500);
     try {
       const r = await ia.generarKontext(laminaActual || await ia.armarLamina(yo, sel), sel, t => est.textContent = t, yo);
@@ -1225,11 +1230,11 @@ async function correrHF(yo) {
     if (r.faltoAbajo) aviso("La parte de abajo no se pudo probar esta vez; te muestro la de arriba");
     out.src = r.url; out.hidden = false; acc.hidden = false; document.getElementById("favIA").disabled = false; document.getElementById("favIA").textContent = "♥ Guardar look";
     est.textContent = "¡Listo! (IA básica: sin gorra ni calzado)";
-    resp.hidden = false;
+    resp.hidden = !document.getElementById("iaGemApp").hidden;
     resultadoBlob = await (await fetch(r.url)).blob().catch(() => null);
   } catch (e) {
-    est.textContent = "No se pudo con las IAs automáticas. Usá Abrir en IA.";
-    resp.hidden = false;
+    est.textContent = "No se pudo con las IAs automáticas. Hacelo con la app de Gemini (cuadro amarillo).";
+    resp.hidden = !document.getElementById("iaGemApp").hidden;
   }
 }
 document.getElementById("btnPuter").onclick = async () => {
@@ -1323,18 +1328,57 @@ document.getElementById("guardarIA").onclick = async () => {
 };
 // Atajo a la app de Gemini: abre el menú Compartir con la lámina y el texto copiado; al volver, resalta "Pegar mi look"
 let esperandoGemini = false;
-document.getElementById("gemAbrir").onclick = async () => {
-  const ia = await modIA;
-  try { await ia.compartir(laminaActual, textoActual); esperandoGemini = true; aviso("Texto copiado: en Gemini pegalo junto con la imagen"); }
-  catch (e) { if (e.name !== "AbortError") aviso("No se pudo abrir: " + e.message); }
+// Copia la lámina (con el pedido escrito arriba) y abre Gemini directo, sin menú Compartir
+let iaMod = null; setTimeout(() => modIA.then(m => iaMod = m), 0);
+document.getElementById("gemAbrir").onclick = () => {
+  if (!iaMod || !laminaActual) { aviso("Un segundo, preparando la imagen…"); return; }
+  // Todo dentro del mismo toque (Safari solo deja copiar y abrir apps durante el toque)
+  let copiado;
+  try {
+    const item = new ClipboardItem({ "image/png": iaMod.laminaConPedido(laminaActual) });
+    copiado = navigator.clipboard.write([item]);
+  } catch (e) { copiado = Promise.reject(e); }
+  const a = document.createElement("a"); a.href = "https://gemini.google.com/app"; a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove();
+  esperandoGemini = true;
+  copiado.then(() => aviso("Imagen copiada: en Gemini mantené apretado, tocá Pegar y enviá"))
+    .catch(() => { document.getElementById("gemAviso").textContent = "No se pudo copiar la imagen sola. Probá de nuevo o usá Otras formas."; });
 };
-document.getElementById("gemPegar").onclick = () => { document.getElementById("gemPegar").classList.remove("latido"); document.getElementById("iaRespaldo").open = true; document.getElementById("pegarIA").click(); };
+// Traer el look desde Gemini: de Fotos (lo más seguro en iPhone) o del portapapeles (imagen, HTML o link)
+{
+  const av = document.getElementById("gemAviso"), zona = document.getElementById("gemZona"), TXT = zona.innerHTML;
+  const listo = b => { av.textContent = ""; zona.hidden = true; zona.innerHTML = TXT; mostrarResultadoIA(b); };
+  const bajar = async u => { try { const b = await (await fetch(u)).blob(); if (b.type.startsWith("image/")) return b; } catch (e) {}
+    try { const b = await (await fetch("https://images.weserv.nl/?output=png&url=" + encodeURIComponent(u))).blob(); if (b.type.startsWith("image/") && b.size > 500) return b; } catch (e) {} return null; };
+  const deTexto = async t => { const im = /<img/i.test(t) ? new DOMParser().parseFromString(t, "text/html").querySelector("img[src]")?.getAttribute("src") : null;
+    const u = im || (String(t).match(/https?:\/\/[^\s"'<>]+/) || [])[0]; if (!u) return null; if (u.startsWith("data:image")) return (await fetch(u)).blob(); return bajar(u.replace(/&amp;/g, "&")); };
+  const fallo = () => { zona.innerHTML = TXT; av.textContent = "No llegó la imagen. Lo más fácil: en Gemini tocá Guardar en Fotos y acá 🖼️ Elegir de Fotos."; };
+  document.getElementById("gemFotos").onclick = () => { document.getElementById("gemFotos").classList.remove("latido"); document.getElementById("gemArchivo").click(); };
+  document.getElementById("gemArchivo").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) listo(f); };
+  document.getElementById("gemPegar").onclick = async () => {
+    av.textContent = "";
+    try {
+      const items = await navigator.clipboard.read();
+      for (const pref of [/^image\/png$/, /^image\//, /png|jpe?g|heic|tiff|webp|image/i])
+        for (const it of items) { const t = it.types.find(t => pref.test(t)); if (t) { listo(await it.getType(t)); return; } }
+      for (const it of items) for (const t of it.types.filter(t => /html|uri-list|text\/plain/.test(t))) { av.textContent = "Buscando la imagen…"; const b = await deTexto(await (await it.getType(t)).text()); if (b) { listo(b); return; } }
+      av.textContent = "";
+    } catch (e) {}
+    zona.hidden = false; zona.focus();
+  };
+  zona.addEventListener("paste", e => {
+    for (const it of e.clipboardData?.items || []) if (it.kind === "file") { const f = it.getAsFile(); if (f) { e.preventDefault(); listo(f); return; } }
+    const t = e.clipboardData?.getData("text/html") || e.clipboardData?.getData("text/plain");
+    if (t) { e.preventDefault(); av.textContent = "Buscando la imagen…"; deTexto(t).then(b => b ? listo(b) : fallo()); return; }
+    setTimeout(async () => { const im = zona.querySelector("img"); if (im?.src) { try { listo(await (await fetch(im.src)).blob()); return; } catch (err) {} } fallo(); }, 150);
+  });
+  zona.addEventListener("beforeinput", e => { if (e.inputType !== "insertFromPaste") e.preventDefault(); });
+}
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible" || !esperandoGemini) return;
   esperandoGemini = false;
-  const b = document.getElementById("gemPegar"); b.classList.remove("latido"); void b.offsetWidth; b.classList.add("latido");
+  const b = document.getElementById("gemFotos"); b.classList.remove("latido"); void b.offsetWidth; b.classList.add("latido");
   b.scrollIntoView({ behavior: "smooth", block: "center" });
-  aviso("¿Ya copiaste el look en Gemini? Tocá 📋 Pegar mi look");
+  aviso("¿Ya guardaste el look? Tocá 🖼️ Elegir de Fotos");
 });
 document.getElementById("compartirIA").onclick = async () => {
   const ia = await modIA, aviso = document.getElementById("avisoIA");

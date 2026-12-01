@@ -25,6 +25,24 @@ export async function armarLamina(fotoYo, prendas) {
   return new Promise(ok => c.toBlob(ok, "image/jpeg", 0.92));
 }
 
+// Lámina con el pedido escrito arriba (para pegar en la app de Gemini: con la imagen sola ya entiende qué hacer)
+export async function laminaConPedido(lamina) {
+  const im = await createImageBitmap(lamina);
+  const texto = "Generá una foto realista de esta persona (la de la izquierda), de cuerpo entero y de frente, usando exactamente las prendas de la derecha (mismos colores, estampados y detalles). Mantené su cara, cuerpo y pose. Fondo blanco liso.";
+  const c = document.createElement("canvas"), W = im.width, fs = Math.round(W / 34), lh = Math.round(fs * 1.3);
+  const x = c.getContext("2d"); x.font = `600 ${fs}px system-ui, sans-serif`;
+  const lineas = []; let l = "";
+  for (const w of texto.split(" ")) { const t = l ? l + " " + w : w; if (x.measureText(t).width > W - fs * 2) { lineas.push(l); l = w; } else l = t; }
+  lineas.push(l);
+  const banda = lineas.length * lh + fs * 1.6;
+  c.width = W; c.height = im.height + banda;
+  x.fillStyle = "#fff7d6"; x.fillRect(0, 0, W, banda); x.fillStyle = "#fff"; x.fillRect(0, banda, W, im.height);
+  x.font = `600 ${fs}px system-ui, sans-serif`; x.fillStyle = "#1c2a4a"; x.textBaseline = "top";
+  lineas.forEach((t, i) => x.fillText(t, fs, fs * 0.8 + i * lh));
+  x.drawImage(im, 0, banda);
+  return new Promise(ok => c.toBlob(ok, "image/png"));
+}
+
 export function textoPedido(prendas) {
   const lista = prendas.map(p => `- ${p.nombre}`).join("\n");
   return `En esta imagen, a la izquierda estoy yo y a la derecha hay prendas de ropa:
@@ -288,17 +306,31 @@ async function distancia(a, b) {
 // Si el resultado tiene la misma forma que la lámina, me quedo solo con la columna de la persona.
 // Si además la persona quedó igual que en la lámina, es que no la vistió: lo descarto.
 async function soloPersona(res, lamina) {
-  const [a, b] = await Promise.all([createImageBitmap(res), createImageBitmap(lamina)]);
-  if (Math.abs(a.width / a.height - b.width / b.height) > 0.15) return res; // ya es solo la persona
-  const f = Math.min(0.9, Math.max(0.2, (b.width - 760) / b.width)); // ancho de la columna de la persona (ver armarLamina)
-  const corta = async (im, nombre) => {
-    const c = document.createElement("canvas"); c.width = Math.round(im.width * f); c.height = im.height;
-    c.getContext("2d").drawImage(im, 0, 0); return new Promise(ok => c.toBlob(ok, nombre === "png" ? "image/png" : "image/jpeg", 0.92));
-  };
-  const [pRes, pLam] = await Promise.all([corta(a, "png"), corta(b)]);
-  const d = await distancia(pRes, pLam);
-  if (d < 6) throw new Error(`no cambió la ropa de la persona (dif ${d.toFixed(0)})`);
-  return pRes;
+  const a = await createImageBitmap(res);
+  // Busco las columnas donde hay algo que ocupa casi todo el alto: eso es la persona (las prendas sueltas son más bajas)
+  const W = 200, H = Math.round(200 * a.height / a.width);
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"); x.drawImage(a, 0, 0, W, H);
+  const px = x.getImageData(0, 0, W, H).data, f = [px[0], px[1], px[2]];
+  const lleno = (cx, cy) => { const i = (cy * W + cx) * 4; return Math.abs(px[i] - f[0]) + Math.abs(px[i + 1] - f[1]) + Math.abs(px[i + 2] - f[2]) > 45; };
+  const alto = [];
+  // largo del tramo continuo más largo de cada columna (tolera huecos de 2 px): la persona es continua de la cabeza a los pies; las prendas apiladas tienen huecos
+  for (let cx = 0; cx < W; cx++) { let run = 0, max = 0, gap = 0; for (let cy = 0; cy < H; cy++) { if (lleno(cx, cy)) { run += gap + 1; gap = 0; } else if (run && ++gap > 2) { run = 0; gap = 0; } if (run > max) max = run; } alto.push(max / H); }
+  // tramo continuo más ancho de columnas "altas" (tolero huecos chicos, ej. entre las piernas)
+  let mejor = null, ini = -1, hueco = 0;
+  for (let cx = 0; cx <= W; cx++) {
+    const si = cx < W && alto[cx] > 0.45;
+    if (si) { if (ini < 0) ini = cx; hueco = 0; }
+    else if (ini >= 0 && ++hueco > 6 || cx === W) { if (ini >= 0) { const fin = cx - hueco; if (!mejor || fin - ini > mejor[1] - mejor[0]) mejor = [ini, fin]; } ini = -1; hueco = 0; }
+  }
+  const igual = async b => { if (lamina) { const d = await distancia(b, await soloPersona(lamina)); if (d < 6) throw new Error(`no cambió la ropa de la persona (dif ${d.toFixed(0)})`); } return b; };
+  if (!mejor || mejor[1] - mejor[0] < W * 0.12) return igual(res); // no encontré a la persona: dejo la imagen entera
+  if (mejor[0] < W * 0.06 && mejor[1] > W * 0.94) return igual(res); // ya es solo la persona
+  const k = a.width / W, m = Math.round(W * 0.05);
+  const x0 = Math.max(0, (mejor[0] - m)) * k, x1 = Math.min(W, mejor[1] + m) * k;
+  const o = document.createElement("canvas"); o.width = Math.round(x1 - x0); o.height = a.height;
+  const ox = o.getContext("2d"); ox.fillStyle = "#fff"; ox.fillRect(0, 0, o.width, o.height); ox.drawImage(a, x0, 0, x1 - x0, a.height, 0, 0, o.width, o.height);
+  const out = await new Promise(ok => o.toBlob(ok, "image/png"));
+  return igual(out);
 }
 export async function generarKontext(lamina, prendas, alEstado = () => {}, fotoYo = null) {
   const { handle_file } = await import(GRADIO);
