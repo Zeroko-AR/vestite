@@ -2751,7 +2751,6 @@ function pintarEstadisticas() {
   if (!PROPIAS.length) { cont.innerHTML = `<p class="vacio">Cargá prendas y marcá "Lo usé hoy" en tus looks para ver tus estadísticas.</p>`; return; }
   const dias = usos.length, usadas = PROPIAS.map(p => [p, vecesUsada(p.id)]).sort((a, b) => b[1] - a[1]);
   const sinUsar = usadas.filter(([, n]) => !n).map(([p]) => p);
-  const hace2m = Date.now() - 60 * 864e5, olvidadas = usadas.filter(([p, n]) => n && ultimoUso(p.id) < hace2m).map(([p]) => p);
   // colores: agrupo parecidos y sumo usos (o 1 por prenda si todavía no hay usos)
   const grupos = [];
   for (const [p, n] of usadas) if (p.color) {
@@ -2762,17 +2761,13 @@ function pintarEstadisticas() {
   const medalla = ["🥇", "🥈", "🥉"];
   cont.innerHTML = `<div class="est-numeros"><div class="pcard"><b>${dias}</b><span>días con look anotado</span></div><div class="pcard"><b>${sinUsar.length}</b><span>prendas sin usar</span></div></div>
     <div class="pcard"><h3>Más usadas</h3><div id="estTop"></div></div>
-    <div class="pcard"><h3>Tus colores</h3><div id="estColores"></div></div>
-    <div class="pcard"><h3>Hace más de 2 meses que no usás</h3><p class="est-lista" id="estOlvidadas"></p></div>
-    <div class="pcard"><h3>Nunca las usaste</h3><p class="est-lista" id="estNunca"></p></div>`;
+    <div class="pcard"><h3>Tus colores</h3><div id="estColores"></div></div>`;
   const top = document.getElementById("estTop");
   const conUso = usadas.filter(([, n]) => n).slice(0, 3);
   if (!conUso.length) top.innerHTML = `<p class="nota">Todavía no marcaste ningún look como usado.</p>`;
   conUso.forEach(([p, n], i) => { const r = document.createElement("div"); r.className = "est-fila"; r.innerHTML = `<span></span><b>${n}</b>`; r.firstChild.textContent = medalla[i] + " " + p.nombre; top.appendChild(r); });
   const col = document.getElementById("estColores");
   for (const g of grupos.slice(0, 6)) { const r = document.createElement("div"); r.className = "est-barra"; r.innerHTML = `<i style="width:${Math.max(8, g.n / max * 100)}%;background:${g.color}"></i>`; col.appendChild(r); }
-  document.getElementById("estOlvidadas").textContent = olvidadas.map(p => p.nombre).join(" · ") || "Ninguna, ¡bien!";
-  document.getElementById("estNunca").textContent = sinUsar.map(p => p.nombre).join(" · ") || "Ninguna, ¡usás todo!";
 }
 
 // ---------- "Lo usé hoy" ----------
