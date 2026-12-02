@@ -32,6 +32,7 @@ export const TIPOS = [
   ["zapatillas", "Zapatillas", "calzado", null, "a"],
   ["ojotas", "Ojotas", "calzado", null, "a"],
   ["sandalias", "Sandalias", "calzado", null, "a"],
+  ["pantuflas", "Pantuflas", "calzado", null, "a"],
   ["borcegos", "Borcegos", "calzado", null, "a"],
   ["botas", "Botas", "calzado", null, "m"],
   ["zapatos", "Zapatos", "calzado", null, "a"],

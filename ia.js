@@ -252,7 +252,7 @@ Mantené exactamente los mismos colores, tela, estampados, logos y detalles. Fon
 const EN = { gorra: "baseball cap", gorro: "beanie", sombrero: "hat", vincha: "headband", remera: "t-shirt", musculosa: "tank top", top: "crop top", blusa: "blouse",
   camisa: "button-up shirt", chomba: "polo shirt", body: "bodysuit", vestido: "dress", buzo: "sweatshirt", sweater: "sweater", cardigan: "cardigan", campera: "jacket",
   camperon: "puffer coat", tapado: "long coat", short: "shorts", bermuda: "bermuda shorts", pollera: "skirt", malla: "swim trunks", bikini: "bikini", jean: "jeans",
-  pantalon: "trousers", jogging: "sweatpants", calzas: "leggings", zapatillas: "sneakers", ojotas: "flip-flops", sandalias: "sandals", borcegos: "combat boots",
+  pantalon: "trousers", jogging: "sweatpants", calzas: "leggings", zapatillas: "sneakers", ojotas: "flip-flops", sandalias: "sandals", pantuflas: "slippers", borcegos: "combat boots",
   botas: "boots", zapatos: "dress shoes", chatitas: "ballet flats", tacos: "high heels", reloj: "wristwatch", mochila: "backpack", rinonera: "fanny pack",
   bolso: "duffel bag", cartera: "handbag", bufanda: "scarf", guantes: "gloves", anteojos: "sunglasses", cinturon: "belt" };
 function colorEn(hex) {
