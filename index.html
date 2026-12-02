@@ -57,6 +57,12 @@
   #hojaAQuien { width: 100%; padding: 9px 10px; border: 1.5px solid #c8d3ea; border-radius: 12px; font: inherit; margin-bottom: 4px; }
   #hojaAQuien[hidden] { display: none; }
   .tarjeta { position: relative; } .tarjeta.prestada img { opacity: .35; }
+  .prest-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-height: 340px; overflow-y: auto; margin: 6px 0; }
+  .prest-grid button { border: 2px solid transparent; background: #f0f1f6; border-radius: 12px; padding: 6px 4px; font: inherit; color: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .prest-grid button[aria-pressed="true"] { border-color: var(--pri, #3b6bff); background: #e3ebff; }
+  .prest-grid img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+  .prest-grid small { font-size: 11px; line-height: 1.2; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-width: 100%; }
+  body.oscuro .prest-grid button { background: var(--card); } body.oscuro .prest-grid button[aria-pressed="true"] { background: var(--linea); }
   .prest-nueva select, .prest-nueva input { width: 100%; margin: 6px 0; padding: 10px; font-size: 16px; border-radius: 12px; border: 1px solid var(--linea, #ccd); background: #fff; color: inherit; box-sizing: border-box; }
   .prest-nueva .guardar { width: 100%; margin-top: 4px; }
   body.oscuro .prest-nueva select, body.oscuro .prest-nueva input { background: var(--card); color: var(--t1); border-color: var(--linea); }
@@ -2404,13 +2410,21 @@ async function pintarPrestadas() {
   const lista = PROPIAS.filter(p => p.prestada).sort((a, b) => (a.prestadaDesde || 0) - (b.prestadaDesde || 0));
   const libres = PROPIAS.filter(p => !p.prestada && !p.deseo);
   cont.innerHTML = `<div class="pcard prest-nueva"><h3>Prestar una prenda</h3>
-    <select id="prestPrenda"><option value="">Elegí la prenda…</option></select>
+    <p class="sub">Tocá la foto de la prenda:</p><div class="prest-grid" id="prestGrid"></div>
     <input type="text" id="prestQuien" maxlength="30" placeholder="¿A quién se la prestás?" autocomplete="off">
     <button class="guardar" id="prestOk">Anotar préstamo</button></div><div id="prestLista"></div>`;
-  const sel = cont.querySelector("#prestPrenda");
-  for (const p of libres) { const o = document.createElement("option"); o.value = p.id; o.textContent = p.nombre; sel.appendChild(o); }
+  let elegida = null; const grid = cont.querySelector("#prestGrid");
+  if (!libres.length) grid.innerHTML = `<p class="vacio">No tenés prendas para prestar.</p>`;
+  for (const p of libres) {
+    const b = document.createElement("button"); b.type = "button"; b.innerHTML = `<img alt=""${esReal(p) ? ' class="real"' : ""}><small></small>`;
+    b.querySelector("small").textContent = p.nombre;
+    b.querySelector("img").src = URLS_SM.get(p.id) || urlDe(p);
+    if (esReal(p) && !URLS_SM.has(p.id)) urlSinMargen(p).then(u => { b.querySelector("img").src = u; });
+    b.onclick = () => { elegida = elegida === p.id ? null : p.id; grid.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b && elegida === p.id))); };
+    grid.appendChild(b);
+  }
   cont.querySelector("#prestOk").onclick = async () => {
-    const p = libres.find(x => x.id === sel.value); if (!p) { aviso("Elegí qué prenda prestaste"); return; }
+    const p = libres.find(x => x.id === elegida); if (!p) { aviso("Elegí qué prenda prestaste"); return; }
     p.prestada = true; p.noDisponible = true; p.prestadaDesde = Date.now(); p.aQuien = cont.querySelector("#prestQuien").value.trim();
     await m.guardar(p); aviso("Anotado"); pintarPrestadas();
   };
