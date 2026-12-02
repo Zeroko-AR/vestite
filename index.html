@@ -410,6 +410,7 @@
   .pill[hidden] { display: none; }
   .nota-sugerencia { margin: 4px 12px 0; background: #fff; border-radius: 14px; padding: 8px 12px; font-size: 13px; color: var(--texto); box-shadow: 0 2px 8px rgba(0,0,0,.08); border-left: 4px solid var(--sec); }
   .nota-sugerencia[hidden] { display: none; }
+  .nota-sugerencia { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 34px; }
   .banner { display: flex; align-items: center; gap: 8px; margin: 4px 12px; padding: 8px 10px; background: #fff4e0; color: #7a4a00; border-radius: 12px; font-size: 12.5px; }
   .banner[hidden] { display: none; }
   .banner button { border: 0; background: var(--pri); color: #fff; border-radius: 14px; padding: 5px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
@@ -2947,8 +2948,17 @@ const distColor = (a, b) => { const x = parseInt(a.slice(1), 16), y = parseInt(b
 let clima = JSON.parse(localStorage.getItem("placard-clima") || "null");
 const CODIGOS = c => c >= 95 ? "⛈" : c >= 71 && c <= 77 ? "❄" : c >= 51 ? "🌧" : c >= 3 ? "☁" : c >= 1 ? "⛅" : "☀";
 function pintarClima() {
-  const b = document.getElementById("clima"); if (!b) return; // (el clima ahora se muestra en la nota de Sugerime)
+  notaClimaBase();
+  const b = document.getElementById("clima"); if (!b) return;
   b.textContent = clima ? `${CODIGOS(clima.codigo)} ${Math.round(clima.min)}° / ${Math.round(clima.max)}°` : "☀ Ver clima";
+}
+function notaClimaBase() {
+  const nota = document.getElementById("notaSugerencia"); if (!nota) return;
+  const c = clima;
+  nota.innerHTML = `<span class="ic"></span> <b></b>`;
+  nota.querySelector(".ic").textContent = c ? CODIGOS(c.codigo) : "☀";
+  nota.querySelector("b").textContent = c ? (c.ahora != null ? `${Math.round(c.ahora)}° ahora · máx ${Math.round(c.max)}°` : `${Math.round(c.max)}° hoy`) : "Tocá acá para ver el clima";
+  nota.hidden = false; nota.onclick = () => { if (!clima) traerClima(true); };
 }
 async function traerClima(preguntar) {
   if (clima && clima.ahora != null && Date.now() - clima.cuando < 30 * 60e3) return clima;
@@ -3053,8 +3063,8 @@ document.getElementById("sugerir").onclick = async () => {
     ? capital(fresco) + (razones.length ? " con " + razones.join(" y ") + "." : " con tu placard.")
     : (razones.length ? "Con " + razones.join(" y ") + "." : "Una combinación nueva con tu placard.");
   nota.hidden = false;
-  clearTimeout(window.tNota); window.tNota = setTimeout(() => nota.hidden = true, 7000);
-  nota.onclick = () => nota.hidden = true;
+  clearTimeout(window.tNota); window.tNota = setTimeout(notaClimaBase, 7000);
+  nota.onclick = notaClimaBase;
 };
 
 // ---------- Compartir un outfit como imagen ----------
