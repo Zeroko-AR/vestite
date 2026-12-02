@@ -1907,7 +1907,7 @@ function hojaTemporada(p) {
   pintaP();
   const pinta = () => hojaPanel.querySelectorAll("#hojaTemp button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === temporadaDe(p))));
   hojaPanel.querySelectorAll("#hojaTemp button").forEach(b => b.onclick = async () => { p.temporada = b.dataset.t; pinta(); await (await modP).guardar(p); });
-  document.getElementById("hojaOk").onclick = async () => { p.aQuien = aq.value.trim(); await (await modP).guardar(p); cerrarHoja(); await recargarPropias(); pintarLista(); };
+  document.getElementById("hojaOk").onclick = async () => { cerrarHoja(); p.aQuien = aq.value.trim(); try { await (await modP).guardar(p); } catch (e) {} pintarLista(); };
   const be = document.getElementById("hojaExcl");
   const pintaU = () => {
     const u = usoDe(p), ex = esExclusiva(p);
