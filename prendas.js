@@ -76,12 +76,12 @@ async function tx(modo, fn, almacen = "prendas") {
 const PRES = "placard-prestamos";
 const leerPres = () => { try { return JSON.parse(localStorage.getItem(PRES) || "{}"); } catch (e) { return {}; } };
 export function guardarPrestamo(p) {
-  const o = leerPres(); o[p.id] = { prestada: !!p.prestada, aQuien: p.aQuien || "", desde: p.prestadaDesde || null };
+  const o = leerPres(); o[p.id] = { prestada: !!p.prestada, aQuien: p.aQuien || "", desde: p.prestadaDesde || null, sucia: !!p.sucia, perdida: !!p.perdida };
   localStorage.setItem(PRES, JSON.stringify(o));
 }
 export const listar = async () => {
   const o = leerPres(), todas = (await tx("readonly", s => s.getAll())) || [];
-  for (const p of todas) { const x = o[p.id]; if (x) { p.prestada = x.prestada; p.noDisponible = x.prestada; p.aQuien = x.aQuien; p.prestadaDesde = x.desde || undefined; } }
+  for (const p of todas) { const x = o[p.id]; if (x) { p.prestada = x.prestada; p.sucia = !!x.sucia; p.perdida = !!x.perdida; p.noDisponible = !!(x.prestada || x.sucia || x.perdida); p.aQuien = x.aQuien; p.prestadaDesde = x.desde || undefined; } }
   return todas.sort((a, b) => a.creada - b.creada);
 };
 export const guardar = p => tx("readwrite", s => s.put(p));
