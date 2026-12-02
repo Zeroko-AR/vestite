@@ -57,6 +57,14 @@
   #hojaAQuien { width: 100%; padding: 9px 10px; border: 1.5px solid #c8d3ea; border-radius: 12px; font: inherit; margin-bottom: 4px; }
   #hojaAQuien[hidden] { display: none; }
   .tarjeta { position: relative; } .tarjeta.prestada img { opacity: .35; }
+  .prest-nueva select, .prest-nueva input { width: 100%; margin: 6px 0; padding: 10px; font-size: 16px; border-radius: 12px; border: 1px solid var(--linea, #ccd); background: #fff; color: inherit; box-sizing: border-box; }
+  .prest-nueva .guardar { width: 100%; margin-top: 4px; }
+  body.oscuro .prest-nueva select, body.oscuro .prest-nueva input { background: var(--card); color: var(--t1); border-color: var(--linea); }
+  body.oscuro .prest-fila img { background: var(--card); }
+  .prest-fila { display: flex; align-items: center; gap: 12px; }
+  .prest-fila img { width: 64px; height: 64px; object-fit: contain; border-radius: 10px; background: #f0f1f6; }
+  .prest-fila > div { flex: 1; min-width: 0; } .prest-fila b, .prest-fila small { display: block; }
+  .prest-fila .guardar { padding: 8px 10px; font-size: 13px; }
   .etiqueta-prestada { position: absolute; top: 6px; left: 6px; background: #ffcf3a; color: #1c2a4a; border-radius: 9px; padding: 1px 7px; font-size: 11px; font-weight: 700; max-width: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .item.prestada img { opacity: .4; }
   .cal-mes::first-letter { text-transform: uppercase; } .cal-mes { font-size: 15px; margin: 14px 0 8px; color: #5a6888; }
@@ -656,6 +664,7 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
   <button data-vista="perfilVista">Perfil</button>
   <button data-vista="deseos">Lista de deseos</button>
   <button data-vista="valija">Valija</button>
+  <button data-vista="prestadas">Prestadas</button>
   <button data-vista="calendario">Calendario</button>
   <button data-vista="estadisticas">Estadísticas</button>
   <button data-vista="copia">Copia de seguridad</button>
@@ -784,6 +793,7 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
     <button class="pri" id="valArmar">Armar valija</button></div>
   <div id="valResultado"></div>
 </section>
+<section id="prestadas" class="vista" hidden><div id="prestCont"></div></section>
 <section id="calendario" class="vista" hidden>
   <div id="calGrilla"></div>
 </section>
@@ -1808,8 +1818,9 @@ async function recargarPropias() {
     p.recortada = transparencia(await m.cargarImagen(p.frente, 240)) > 0.03;
     await m.guardar(p);
   }
-  for (const u of URLS.values()) URL.revokeObjectURL(u);
-  URLS.clear(); for (const u of URLS_SM.values()) URL.revokeObjectURL(u); URLS_SM.clear();
+  // No se liberan las imágenes: si se liberaban mientras había una pantalla mostrándolas, quedaba un cuadro roto (?).
+  for (const k of [...URLS.keys()]) if (!todas.some(p => p.id === k)) { URL.revokeObjectURL(URLS.get(k)); URLS.delete(k); }
+  for (const k of [...URLS_SM.keys()]) if (!todas.some(p => p.id === k)) { URL.revokeObjectURL(URLS_SM.get(k)); URLS_SM.delete(k); }
   pintarCollage();
 }
 recargarPropias();
@@ -1890,8 +1901,8 @@ function hojaTemporada(p) {
   const bp = document.getElementById("hojaPrestada"), aq = document.getElementById("hojaAQuien");
   const pintaP = () => { bp.setAttribute("aria-pressed", String(!!p.prestada)); aq.hidden = !p.prestada; };
   aq.value = p.aQuien || "";
-  bp.onclick = async () => { p.prestada = !p.prestada; p.noDisponible = p.prestada; pintaP(); if (p.prestada) aq.focus(); await (await modP).guardar(p); };
-  aq.onchange = async () => { p.aQuien = aq.value.trim(); await (await modP).guardar(p); };
+  bp.onclick = async () => { p.prestada = !p.prestada; p.noDisponible = p.prestada; if (p.prestada) p.prestadaDesde = Date.now(); else { p.aQuien = ""; aq.value = ""; } pintaP(); if (p.prestada) aq.focus(); await (await modP).guardar(p); pintarLista(); };
+  aq.onchange = async () => { p.aQuien = aq.value.trim(); await (await modP).guardar(p); pintarLista(); };
   pintaP();
   const pinta = () => hojaPanel.querySelectorAll("#hojaTemp button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === temporadaDe(p))));
   hojaPanel.querySelectorAll("#hojaTemp button").forEach(b => b.onclick = async () => { p.temporada = b.dataset.t; pinta(); await (await modP).guardar(p); });
@@ -2382,7 +2393,39 @@ irA = function (vista, titulo) {
   if (vista === "deseos") recargarPropias().then(pintarDeseos);
   if (vista === "estadisticas") recargarPropias().then(pintarEstadisticas);
   if (vista === "cajon") pintarCajon();
+  if (vista === "prestadas") pintarPrestadas();
 };
+// ---------- Prestadas: qué ropa tenés prestada y a quién; se marca cuando la devuelven ----------
+async function pintarPrestadas() {
+  await recargarPropias();
+  const cont = document.getElementById("prestCont"), m = await modP;
+  const lista = PROPIAS.filter(p => p.prestada).sort((a, b) => (a.prestadaDesde || 0) - (b.prestadaDesde || 0));
+  const libres = PROPIAS.filter(p => !p.prestada && !p.deseo);
+  cont.innerHTML = `<div class="pcard prest-nueva"><h3>Prestar una prenda</h3>
+    <select id="prestPrenda"><option value="">Elegí la prenda…</option></select>
+    <input type="text" id="prestQuien" maxlength="30" placeholder="¿A quién se la prestás?" autocomplete="off">
+    <button class="guardar" id="prestOk">Anotar préstamo</button></div><div id="prestLista"></div>`;
+  const sel = cont.querySelector("#prestPrenda");
+  for (const p of libres) { const o = document.createElement("option"); o.value = p.id; o.textContent = p.nombre; sel.appendChild(o); }
+  cont.querySelector("#prestOk").onclick = async () => {
+    const p = libres.find(x => x.id === sel.value); if (!p) { aviso("Elegí qué prenda prestaste"); return; }
+    p.prestada = true; p.noDisponible = true; p.prestadaDesde = Date.now(); p.aQuien = cont.querySelector("#prestQuien").value.trim();
+    await m.guardar(p); aviso("Anotado"); pintarPrestadas();
+  };
+  const lc = cont.querySelector("#prestLista");
+  if (!lista.length) { lc.innerHTML = `<p class="vacio">No tenés ropa prestada. Cuando prestes algo, anotalo acá o tocando la prenda en Mis prendas.</p>`; return; }
+  for (const p of lista) {
+    const f = document.createElement("div"); f.className = "pcard prest-fila";
+    const dias = p.prestadaDesde ? Math.floor((Date.now() - p.prestadaDesde) / 864e5) : null;
+    f.innerHTML = `<img alt=""${esReal(p) ? ' class="real"' : ""}><div><b class="pn"></b><small class="pq"></small></div><button class="guardar">Ya la devolvieron</button>`;
+    f.querySelector("img").src = URLS_SM.get(p.id) || urlDe(p);
+    if (esReal(p) && !URLS_SM.has(p.id)) urlSinMargen(p).then(u => { f.querySelector("img").src = u; });
+    f.querySelector(".pn").textContent = p.nombre;
+    f.querySelector(".pq").textContent = (p.aQuien ? "Con " + p.aQuien : "Sin anotar a quién") + (dias == null ? "" : dias === 0 ? " · desde hoy" : ` · hace ${dias} ${dias === 1 ? "día" : "días"}`);
+    f.querySelector("button").onclick = async () => { p.prestada = false; p.noDisponible = false; p.aQuien = ""; delete p.prestadaDesde; await m.guardar(p); aviso("¡Volvió a tu placard!"); pintarPrestadas(); };
+    lc.appendChild(f);
+  }
+}
 
 // ---------- Cajón: cuántos calzones y medias tenés (sin fotos) ----------
 let cajon = JSON.parse(localStorage.getItem("placard-cajon") || "[]");
