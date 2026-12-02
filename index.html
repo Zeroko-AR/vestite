@@ -64,6 +64,7 @@
   body.oscuro .prest-fila img { background: var(--card); }
   .prest-fila img { width: 72px; height: 72px; object-fit: contain; border-radius: 10px; background: #f0f1f6; }
   .prest-fila > div { min-width: 0; } .prest-fila b, .prest-fila small { display: block; }
+  .prest-fila.devuelta { opacity: .4; pointer-events: none; }
   .prest-fila small { margin-top: 3px; line-height: 1.3; }
   .prest-fila .guardar { grid-column: 1 / -1; width: 100%; margin: 6px 0 0; padding: 12px; font-size: 15px; }
   .etiqueta-prestada { position: absolute; top: 6px; left: 6px; background: #ffcf3a; color: #1c2a4a; border-radius: 9px; padding: 1px 7px; font-size: 11px; font-weight: 700; max-width: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2423,7 +2424,14 @@ async function pintarPrestadas() {
     if (esReal(p) && !URLS_SM.has(p.id)) urlSinMargen(p).then(u => { f.querySelector("img").src = u; });
     f.querySelector(".pn").textContent = p.nombre;
     f.querySelector(".pq").textContent = (p.aQuien ? "Con " + p.aQuien : "Sin anotar a quién") + (dias == null ? "" : dias === 0 ? " · desde hoy" : ` · hace ${dias} ${dias === 1 ? "día" : "días"}`);
-    f.querySelector("button").onclick = async () => { p.prestada = false; p.noDisponible = false; p.aQuien = ""; delete p.prestadaDesde; await m.guardar(p); aviso("¡Volvió a tu placard!"); pintarPrestadas(); };
+    f.querySelector("button").onclick = async ev => {
+      ev.currentTarget.disabled = true; ev.currentTarget.textContent = "Guardando…";
+      p.prestada = false; p.noDisponible = false; p.aQuien = ""; delete p.prestadaDesde;
+      f.classList.add("devuelta"); // se va de la lista al instante
+      try { await m.guardar(p); aviso("¡Volvió a tu placard!"); }
+      catch (e) { aviso("No pude guardarlo, probá de nuevo"); }
+      pintarPrestadas();
+    };
     lc.appendChild(f);
   }
 }
