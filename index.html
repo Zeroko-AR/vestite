@@ -60,11 +60,12 @@
   .prest-nueva select, .prest-nueva input { width: 100%; margin: 6px 0; padding: 10px; font-size: 16px; border-radius: 12px; border: 1px solid var(--linea, #ccd); background: #fff; color: inherit; box-sizing: border-box; }
   .prest-nueva .guardar { width: 100%; margin-top: 4px; }
   body.oscuro .prest-nueva select, body.oscuro .prest-nueva input { background: var(--card); color: var(--t1); border-color: var(--linea); }
+  .prest-fila { display: grid; grid-template-columns: 72px 1fr; gap: 6px 14px; align-items: center; }
   body.oscuro .prest-fila img { background: var(--card); }
-  .prest-fila { display: flex; align-items: center; gap: 12px; }
-  .prest-fila img { width: 64px; height: 64px; object-fit: contain; border-radius: 10px; background: #f0f1f6; }
-  .prest-fila > div { flex: 1; min-width: 0; } .prest-fila b, .prest-fila small { display: block; }
-  .prest-fila .guardar { padding: 8px 10px; font-size: 13px; }
+  .prest-fila img { width: 72px; height: 72px; object-fit: contain; border-radius: 10px; background: #f0f1f6; }
+  .prest-fila > div { min-width: 0; } .prest-fila b, .prest-fila small { display: block; }
+  .prest-fila small { margin-top: 3px; line-height: 1.3; }
+  .prest-fila .guardar { grid-column: 1 / -1; width: 100%; margin: 6px 0 0; padding: 12px; font-size: 15px; }
   .etiqueta-prestada { position: absolute; top: 6px; left: 6px; background: #ffcf3a; color: #1c2a4a; border-radius: 9px; padding: 1px 7px; font-size: 11px; font-weight: 700; max-width: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .item.prestada img { opacity: .4; }
   .cal-mes::first-letter { text-transform: uppercase; } .cal-mes { font-size: 15px; margin: 14px 0 8px; color: #5a6888; }
