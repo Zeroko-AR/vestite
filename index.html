@@ -1943,6 +1943,27 @@ const NOMBRE_GRUPO = { remeras: "remeras", abrigos: "abrigos", verano: "verano",
 let filtroZona = "todo", filtroColor = null;
 const COL_NOM = [["negro",[25,25,25]],["blanco",[245,245,245]],["gris",[130,130,135]],["rojo",[200,40,40]],["rosa",[245,150,190]],["naranja",[240,140,40]],["amarillo",[240,215,60]],["verde",[60,150,70]],["celeste",[130,190,235]],["azul",[40,80,190]],["azul marino",[25,35,90]],["violeta lila morado",[130,80,180]],["marrón",[120,80,50]],["beige crema",[220,200,165]]];
 const nombreDeColor = hex => { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || ""); if (!m) return ""; const c = [1, 2, 3].map(i => parseInt(m[i], 16)); let mejor = "", d0 = 1e9; for (const [n, r] of COL_NOM) { const d = (r[0] - c[0]) ** 2 + (r[1] - c[1]) ** 2 + (r[2] - c[2]) ** 2; if (d < d0) { d0 = d; mejor = n; } } return mejor; };
+// Girar o agrandar la foto de una prenda (se guarda en la prenda)
+async function editarFoto(p, modo) {
+  const m = await modP, bmp = await createImageBitmap(p.frente, { imageOrientation: "from-image" });
+  let w = bmp.width, h = bmp.height, c = document.createElement("canvas"), x;
+  if (modo === "girar") { c.width = h; c.height = w; x = c.getContext("2d"); x.translate(h, 0); x.rotate(Math.PI / 2); x.drawImage(bmp, 0, 0); }
+  else {
+    const t = document.createElement("canvas"); t.width = w; t.height = h; const tx = t.getContext("2d"); tx.drawImage(bmp, 0, 0);
+    const d = tx.getImageData(0, 0, w, h).data; let x0 = w, x1 = -1, y0 = h, y1 = -1;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (d[(j * w + i) * 4 + 3] > 20) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+    let sx, sy, sw, sh;
+    if (x1 >= 0 && (x0 > w * .03 || y0 > h * .03 || x1 < w * .97 || y1 < h * .97)) { const pad = Math.round(Math.max(x1 - x0, y1 - y0) * .03); sx = Math.max(0, x0 - pad); sy = Math.max(0, y0 - pad); sw = Math.min(w, x1 + pad) - sx; sh = Math.min(h, y1 + pad) - sy; }
+    else if (x1 >= 0 && d.some((v, k) => k % 4 === 3 && v < 20)) { aviso("Ya está lo más grande posible"); return; }
+    else { sx = w * .12; sy = h * .12; sw = w * .76; sh = h * .76; }
+    c.width = Math.round(sw); c.height = Math.round(sh); x = c.getContext("2d"); x.drawImage(t, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  }
+  p.frente = await m.aBlob(c); p.forma = null; p.formaV = 0; p.sinForma = false; p.recortada = undefined;
+  await m.guardar(p);
+  for (const mp of [URLS, URLS_SM]) mp.delete(p.id);
+  await recargarPropias(); const np = PROPIAS.find(q => q.id === p.id); if (np && np !== p) Object.assign(p, np);
+  pintarLista(); pintarCollage(); aviso(modo === "girar" ? "Foto girada" : "Foto agrandada");
+}
 const coincideBusqueda = p => { const q = (document.getElementById("buscarPrenda")?.value || "").trim().toLowerCase(); if (!q) return true; const txt = ((p.nombre || "") + " " + (p.tipo || "") + " " + nombreDeColor(p.color)).toLowerCase(); return q.split(/\s+/).every(w => txt.includes(w)); };
 async function pintarLista() {
   await recargarPropias();
@@ -2018,6 +2039,7 @@ function hojaTemporada(p) {
     <div class="prestada-fila"><span>🧺 Está sucia</span><button type="button" class="interruptor" id="hojaSucia" aria-label="Está sucia"></button></div>
     <div class="prestada-fila"><span>❓ Está perdida</span><button type="button" class="interruptor" id="hojaPerdida" aria-label="Está perdida"></button></div>
     <p class="nota nota-uso">Las prendas sucias, perdidas o prestadas no se usan al armar ni en Sugerime.</p>
+    ${p.frente ? `<div class="fila-btn"><button type="button" id="fotoGirar">↻ Girar foto</button><button type="button" id="fotoZoom">🔍 Agrandar</button></div>` : ""}
     <div class="fila-btn"><button class="pri" id="hojaOk">Listo</button></div>`;
   hojaPanel.querySelector("h3").textContent = p.nombre;
   const bp = document.getElementById("hojaPrestada"), aq = document.getElementById("hojaAQuien");
@@ -2029,6 +2051,10 @@ function hojaTemporada(p) {
   for (const [id, k] of [["hojaSucia", "sucia"], ["hojaPerdida", "perdida"]]) {
     const b = document.getElementById(id); b.setAttribute("aria-pressed", String(!!p[k]));
     b.onclick = async () => { p[k] = !p[k]; p.noDisponible = !!(p.prestada || p.sucia || p.perdida); b.setAttribute("aria-pressed", String(p[k])); (await modP).guardarPrestamo(p); pintarLista(); if (typeof pintarCollage === "function") pintarCollage(); };
+  }
+  for (const [id, modo] of [["fotoGirar", "girar"], ["fotoZoom", "zoom"]]) {
+    const b = document.getElementById(id); if (!b) continue;
+    b.onclick = async () => { const txt = b.textContent; b.disabled = true; b.textContent = "Guardando…"; try { await editarFoto(p, modo); } catch (e) { aviso("No pude cambiar la foto"); } b.disabled = false; b.textContent = txt; };
   }
   const pinta = () => hojaPanel.querySelectorAll("#hojaTemp button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === temporadaDe(p))));
   hojaPanel.querySelectorAll("#hojaTemp button").forEach(b => b.onclick = async () => { p.temporada = b.dataset.t; pinta(); await (await modP).guardar(p); });
