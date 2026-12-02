@@ -31,6 +31,7 @@ const FORMAS = {
   zapatilla: (c) => svg("0 0 120 46", `<path d="M4 30 Q6 12 24 10 L40 8 Q50 22 70 24 L100 26 Q116 28 116 38 L116 42 L4 42 Z" fill="${c}" stroke="rgba(0,0,0,.18)"/><rect x="4" y="38" width="112" height="6" rx="2" fill="#ddd"/>`),
   zapato: (c) => svg("0 0 120 40", `<path d="M4 26 Q8 12 30 12 L60 14 Q80 18 100 20 Q116 22 116 32 L116 36 L4 36 Z" fill="${c}" stroke="rgba(0,0,0,.18)"/><rect x="4" y="33" width="112" height="5" fill="${osc(c, .5)}"/>`),
   ojota: (c) => svg("0 0 120 30", `<ellipse cx="60" cy="20" rx="56" ry="8" fill="${c}"/><path d="M40 18 Q60 0 80 18" fill="none" stroke="${osc(c, .5)}" stroke-width="4"/>`),
+  pantufla: (c) => svg("0 0 120 44", `<path d="M8 38 Q6 16 36 14 Q60 12 84 22 Q114 26 112 38 Q110 42 100 42 H16 Q8 42 8 38Z" fill="${c}"/><path d="M8 38 Q6 16 36 14 Q52 13 66 16 Q48 30 52 42 H16 Q8 42 8 38Z" fill="${osc(c, .85)}"/><path d="M12 41 H108" stroke="${osc(c, .5)}" stroke-width="4" stroke-linecap="round"/>`),
   sandalia: (c) => svg("0 0 120 34", `<ellipse cx="60" cy="26" rx="56" ry="7" fill="${osc(c)}"/><path d="M30 24 Q40 6 54 24 M66 24 Q80 6 94 24" fill="none" stroke="${c}" stroke-width="5"/>`),
   bota: (c, alta) => svg("0 0 120 90", `<path d="M14 ${alta ? 2 : 24} L52 ${alta ? 2 : 24} L54 56 L100 62 Q116 66 116 76 L116 84 L8 84 Z" fill="${c}" stroke="rgba(0,0,0,.18)"/><rect x="8" y="80" width="108" height="7" fill="${osc(c, .45)}"/>`),
   taco: (c) => svg("0 0 120 70", `<path d="M10 20 Q30 14 46 40 L104 54 Q116 56 116 64 L60 64 L22 40 L20 66 L12 66 Z" fill="${c}" stroke="rgba(0,0,0,.18)"/>`),
@@ -48,7 +49,7 @@ const FORMA_DE = {
   pollera: c => FORMAS.pollera(c[0]), bikini: c => FORMAS.bikini(c[0]),
   gorra: c => FORMAS.gorra(c[0]), gorro: c => FORMAS.gorro(c[0]), sombrero: c => FORMAS.sombrero(c[0]), vincha: c => FORMAS.vincha(c[0]),
   zapatillas: c => FORMAS.zapatilla(c[0]), zapatos: c => FORMAS.zapato(c[0]), chatitas: c => FORMAS.zapato(c[0]),
-  ojotas: c => FORMAS.ojota(c[0]), sandalias: c => FORMAS.sandalia(c[0]),
+  ojotas: c => FORMAS.ojota(c[0]), sandalias: c => FORMAS.sandalia(c[0]), pantuflas: c => FORMAS.pantufla(c[0]),
   borcegos: c => FORMAS.bota(c[0], false), botas: c => FORMAS.bota(c[0], true), tacos: c => FORMAS.taco(c[0]),
 };
 
