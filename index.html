@@ -57,6 +57,8 @@
   #hojaAQuien { width: 100%; padding: 9px 10px; border: 1.5px solid #c8d3ea; border-radius: 12px; font: inherit; margin-bottom: 4px; }
   #hojaAQuien[hidden] { display: none; }
   .tarjeta { position: relative; } .tarjeta.prestada img { opacity: .35; }
+  #prestAbrir { width: 100%; margin: 6px 0; padding: 12px; font-size: 15px; }
+  .prest-grid[hidden] { display: none; }
   .prest-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-height: 340px; overflow-y: auto; margin: 6px 0; }
   .prest-grid button { border: 2px solid transparent; background: #f0f1f6; border-radius: 12px; padding: 6px 4px; font: inherit; color: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .prest-grid button[aria-pressed="true"] { border-color: var(--pri, #3b6bff); background: #e3ebff; }
@@ -1909,12 +1911,12 @@ function hojaTemporada(p) {
   const bp = document.getElementById("hojaPrestada"), aq = document.getElementById("hojaAQuien");
   const pintaP = () => { bp.setAttribute("aria-pressed", String(!!p.prestada)); aq.hidden = !p.prestada; };
   aq.value = p.aQuien || "";
-  bp.onclick = async () => { p.prestada = !p.prestada; p.noDisponible = p.prestada; if (p.prestada) p.prestadaDesde = Date.now(); else { p.aQuien = ""; aq.value = ""; } pintaP(); if (p.prestada) aq.focus(); await (await modP).guardar(p); pintarLista(); };
-  aq.onchange = async () => { p.aQuien = aq.value.trim(); await (await modP).guardar(p); pintarLista(); };
+  bp.onclick = async () => { p.prestada = !p.prestada; p.noDisponible = p.prestada; if (p.prestada) p.prestadaDesde = Date.now(); else { p.aQuien = ""; aq.value = ""; } pintaP(); if (p.prestada) aq.focus(); (await modP).guardarPrestamo(p); pintarLista(); };
+  aq.onchange = async () => { p.aQuien = aq.value.trim(); (await modP).guardarPrestamo(p); pintarLista(); };
   pintaP();
   const pinta = () => hojaPanel.querySelectorAll("#hojaTemp button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === temporadaDe(p))));
   hojaPanel.querySelectorAll("#hojaTemp button").forEach(b => b.onclick = async () => { p.temporada = b.dataset.t; pinta(); await (await modP).guardar(p); });
-  document.getElementById("hojaOk").onclick = async () => { cerrarHoja(); p.aQuien = aq.value.trim(); try { await (await modP).guardar(p); } catch (e) {} pintarLista(); };
+  document.getElementById("hojaOk").onclick = async () => { cerrarHoja(); p.aQuien = aq.value.trim(); try { (await modP).guardarPrestamo(p); } catch (e) {} pintarLista(); };
   const be = document.getElementById("hojaExcl");
   const pintaU = () => {
     const u = usoDe(p), ex = esExclusiva(p);
@@ -2404,29 +2406,30 @@ irA = function (vista, titulo) {
   if (vista === "prestadas") pintarPrestadas();
 };
 // ---------- Prestadas: qué ropa tenés prestada y a quién; se marca cuando la devuelven ----------
-async function pintarPrestadas() {
-  await recargarPropias();
+async function pintarPrestadas(sinRecargar) {
+  if (!sinRecargar || !PROPIAS.length) await recargarPropias();
   const cont = document.getElementById("prestCont"), m = await modP;
   const lista = PROPIAS.filter(p => p.prestada).sort((a, b) => (a.prestadaDesde || 0) - (b.prestadaDesde || 0));
   const libres = PROPIAS.filter(p => !p.prestada && !p.deseo);
   cont.innerHTML = `<div class="pcard prest-nueva"><h3>Prestar una prenda</h3>
-    <p class="sub">Tocá la foto de la prenda:</p><div class="prest-grid" id="prestGrid"></div>
+    <button type="button" class="sec" id="prestAbrir">👕 Elegir prenda</button><div class="prest-grid" id="prestGrid" hidden></div>
     <input type="text" id="prestQuien" maxlength="30" placeholder="¿A quién se la prestás?" autocomplete="off">
     <button class="guardar" id="prestOk">Anotar préstamo</button></div><div id="prestLista"></div>`;
-  let elegida = null; const grid = cont.querySelector("#prestGrid");
+  let elegida = null; const grid = cont.querySelector("#prestGrid"), abrir = cont.querySelector("#prestAbrir");
+  abrir.onclick = () => { grid.hidden = !grid.hidden; };
   if (!libres.length) grid.innerHTML = `<p class="vacio">No tenés prendas para prestar.</p>`;
   for (const p of libres) {
     const b = document.createElement("button"); b.type = "button"; b.innerHTML = `<img alt=""${esReal(p) ? ' class="real"' : ""}><small></small>`;
     b.querySelector("small").textContent = p.nombre;
     b.querySelector("img").src = URLS_SM.get(p.id) || urlDe(p);
     if (esReal(p) && !URLS_SM.has(p.id)) urlSinMargen(p).then(u => { b.querySelector("img").src = u; });
-    b.onclick = () => { elegida = elegida === p.id ? null : p.id; grid.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b && elegida === p.id))); };
+    b.onclick = () => { elegida = p.id; grid.hidden = true; abrir.textContent = "✓ " + p.nombre + " · cambiar"; };
     grid.appendChild(b);
   }
   cont.querySelector("#prestOk").onclick = async () => {
     const p = libres.find(x => x.id === elegida); if (!p) { aviso("Elegí qué prenda prestaste"); return; }
     p.prestada = true; p.noDisponible = true; p.prestadaDesde = Date.now(); p.aQuien = cont.querySelector("#prestQuien").value.trim();
-    await m.guardar(p); aviso("Anotado"); pintarPrestadas();
+    m.guardarPrestamo(p); aviso("Anotado"); pintarPrestadas(true);
   };
   const lc = cont.querySelector("#prestLista");
   if (!lista.length) { lc.innerHTML = `<p class="vacio">No tenés ropa prestada. Cuando prestes algo, anotalo acá o tocando la prenda en Mis prendas.</p>`; return; }
@@ -2442,9 +2445,9 @@ async function pintarPrestadas() {
       ev.currentTarget.disabled = true; ev.currentTarget.textContent = "Guardando…";
       p.prestada = false; p.noDisponible = false; p.aQuien = ""; delete p.prestadaDesde;
       f.classList.add("devuelta"); // se va de la lista al instante
-      try { await m.guardar(p); aviso("¡Volvió a tu placard!"); }
+      try { m.guardarPrestamo(p); aviso("¡Volvió a tu placard!"); }
       catch (e) { aviso("No pude guardarlo, probá de nuevo"); }
-      pintarPrestadas();
+      pintarPrestadas(true);
     };
     lc.appendChild(f);
   }

@@ -72,7 +72,18 @@ async function tx(modo, fn, almacen = "prendas") {
     t.oncomplete = () => ok(req && req.result); t.onerror = () => mal(t.error);
   });
 }
-export const listar = async () => ((await tx("readonly", s => s.getAll())) || []).sort((a, b) => a.creada - b.creada);
+// Los préstamos se guardan aparte (liviano e instantáneo): reescribir la prenda con sus fotos es lento en el iPhone.
+const PRES = "placard-prestamos";
+const leerPres = () => { try { return JSON.parse(localStorage.getItem(PRES) || "{}"); } catch (e) { return {}; } };
+export function guardarPrestamo(p) {
+  const o = leerPres(); o[p.id] = { prestada: !!p.prestada, aQuien: p.aQuien || "", desde: p.prestadaDesde || null };
+  localStorage.setItem(PRES, JSON.stringify(o));
+}
+export const listar = async () => {
+  const o = leerPres(), todas = (await tx("readonly", s => s.getAll())) || [];
+  for (const p of todas) { const x = o[p.id]; if (x) { p.prestada = x.prestada; p.noDisponible = x.prestada; p.aQuien = x.aQuien; p.prestadaDesde = x.desde || undefined; } }
+  return todas.sort((a, b) => a.creada - b.creada);
+};
 export const guardar = p => tx("readwrite", s => s.put(p));
 export const borrar = id => tx("readwrite", s => s.delete(id));
 export const leerAjuste = clave => tx("readonly", s => s.get(clave), "ajustes");
