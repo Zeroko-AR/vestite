@@ -2957,19 +2957,19 @@ function notaClimaBase() {
   const c = clima;
   nota.innerHTML = `<span class="ic"></span> <b></b>`;
   nota.querySelector(".ic").textContent = c ? CODIGOS(c.codigo) : "☀";
-  nota.querySelector("b").textContent = c ? (c.ahora != null ? `${Math.round(c.ahora)}° ahora · máx ${Math.round(c.max)}°` : `${Math.round(c.max)}° hoy`) : "Tocá acá para ver el clima";
+  nota.querySelector("b").textContent = c ? (c.ahora != null ? `${Math.round(c.ahora)}° ahora` : `${Math.round(c.max)}° hoy`) : "Tocá acá para ver el clima";
   nota.hidden = false; nota.onclick = () => { if (!clima) traerClima(true); };
 }
 async function traerClima(preguntar) {
-  if (clima && clima.ahora != null && Date.now() - clima.cuando < 30 * 60e3) return clima;
+  if (clima && clima.ahora != null && Date.now() - clima.cuando < 10 * 60e3) return clima;
   let ub = JSON.parse(localStorage.getItem("placard-ubicacion") || "null");
-  if (!ub) {
-    if (!preguntar || !navigator.geolocation) return null;
-    ub = await new Promise(ok => navigator.geolocation.getCurrentPosition(
-      p => ok({ lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) }), () => ok(null), { timeout: 10000, maximumAge: 864e5 }));
-    if (!ub) { aviso("No pude saber dónde estás. Activá la ubicación para Safari."); return null; }
-    localStorage.setItem("placard-ubicacion", JSON.stringify(ub));
+  // Si ya diste permiso alguna vez, se actualiza la ubicación sola cada vez que se pide el clima
+  if ((ub || preguntar) && navigator.geolocation) {
+    const nueva = await new Promise(ok => navigator.geolocation.getCurrentPosition(
+      p => ok({ lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) }), () => ok(null), { timeout: 8000, maximumAge: 10 * 60e3 }));
+    if (nueva) { ub = nueva; localStorage.setItem("placard-ubicacion", JSON.stringify(ub)); }
   }
+  if (!ub) { if (preguntar) aviso("No pude saber dónde estás. Activá la ubicación para Safari."); return null; }
   try {
     const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ub.lat}&longitude=${ub.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=1`);
     const j = await r.json(), d = j.daily, ac = j.current || {};
@@ -2979,6 +2979,8 @@ async function traerClima(preguntar) {
   } catch (e) { return clima; }
 }
 pintarClima(); traerClima(false);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) traerClima(false); });
+setInterval(() => traerClima(false), 10 * 60e3);
 
 // ---------- Sugerime un outfit ----------
 // Sugerime: parte de tus outfits favoritos, tus estilos, tus colores y tu placard; el clima pesa poco.
@@ -3058,7 +3060,7 @@ document.getElementById("sugerir").onclick = async () => {
   const nota = document.getElementById("notaSugerencia");
   const fresco = c ? (c.max >= 24 ? "algo fresco" : c.max < 17 ? "algo abrigado" : "algo cómodo") : null;
   nota.innerHTML = c ? `<span class="ic"></span> <b></b> · <span class="tx"></span>` : `<span class="ic">✨</span> <span class="tx"></span>`;
-  if (c) { nota.querySelector(".ic").textContent = CODIGOS(c.codigo); nota.querySelector("b").textContent = c.ahora != null ? `${Math.round(c.ahora)}° ahora · máx ${Math.round(c.max)}°` : `${Math.round(c.max)}° hoy`; }
+  if (c) { nota.querySelector(".ic").textContent = CODIGOS(c.codigo); nota.querySelector("b").textContent = c.ahora != null ? `${Math.round(c.ahora)}° ahora` : `${Math.round(c.max)}° hoy`; }
   nota.querySelector(".tx").textContent = c
     ? capital(fresco) + (razones.length ? " con " + razones.join(" y ") + "." : " con tu placard.")
     : (razones.length ? "Con " + razones.join(" y ") + "." : "Una combinación nueva con tu placard.");
