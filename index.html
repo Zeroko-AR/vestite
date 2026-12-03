@@ -127,6 +127,8 @@
   .sin-modelo #dSinModelo:disabled { opacity: .5; }
   .nota-sm { font-size: 12px; text-align: center; margin: 4px 0 10px; }
   #deseos .grilla { margin-top: 10px; }
+  .carpeta-d { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; font: inherit; color: var(--texto); padding: 22px 10px; cursor: pointer; } .carpeta-d .ic { font-size: 44px; } .carpeta-d small { color: #667; }
+  .carpeta-volver { border: 0; background: transparent; color: var(--pri); font: inherit; font-weight: 700; text-align: left; padding: 4px 2px; cursor: pointer; }
   .tarjeta.deseo .precio { color: var(--texto); font-weight: 700; }
   .deseo-acc button.activo { background: var(--pri); color: #fff; } body.oscuro .deseo-acc button.activo { color: var(--sobre); }
   .deseo-acc { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; } .deseo-acc button { flex: 1; border: 0; border-radius: 10px; padding: 5px 2px; font: inherit; font-size: 11px; font-weight: 600; background: var(--f2); color: var(--pri); }
@@ -2879,10 +2881,33 @@ function pintarCalendario() {
 }
 // ---------- Lista de deseos: ropa que querés comprar ----------
 const precioTxt = n => n ? "$ " + Number(n).toLocaleString("es-AR") : "";
+// Carpetas: la tienda sale del link (zara.com → Zara) o la escribís vos en la hoja del deseo
+let carpetaAbierta = null;
+const SIN_TIENDA = "Sin tienda";
+const tiendaDeLink = l => { try { const h = new URL(l).hostname.replace(/^(www|m|ar|shop|tienda|articulo|listado|store)\./, "").split("."); while (h.length > 1 && ["ar", "com", "net", "org", "co", "shop", "store"].includes(h[h.length - 1])) h.pop(); const n = h[h.length - 1]; return n.charAt(0).toUpperCase() + n.slice(1); } catch (e) { return null; } };
+const carpetaDe = p => (p.carpeta && p.carpeta.trim()) || (p.link && tiendaDeLink(p.link)) || SIN_TIENDA;
 function pintarDeseos() {
   const g = document.getElementById("deseosLista"); g.innerHTML = "";
-  if (!DESEOS.length) { g.innerHTML = `<p class="vacio" style="grid-column:1/-1">Tu lista está vacía. Copiá la foto de una prenda en la página de la marca y tocá "Pegar foto".</p>`; return; }
-  for (const p of DESEOS) {
+  if (!DESEOS.length) { carpetaAbierta = null; g.innerHTML = `<p class="vacio" style="grid-column:1/-1">Tu lista está vacía. Copiá la foto de una prenda en la página de la marca y tocá "Pegar foto".</p>`; return; }
+  const grupos = new Map(); for (const p of DESEOS) { const c = carpetaDe(p); (grupos.get(c) || grupos.set(c, []).get(c)).push(p); }
+  if (carpetaAbierta && !grupos.has(carpetaAbierta)) carpetaAbierta = null;
+  // Con una sola carpeta no hace falta elegir: se muestran directo
+  if (!carpetaAbierta && grupos.size === 1) carpetaAbierta = [...grupos.keys()][0];
+  if (!carpetaAbierta) {
+    for (const [nom, lista] of [...grupos].sort((a, b) => (a[0] === SIN_TIENDA) - (b[0] === SIN_TIENDA) || a[0].localeCompare(b[0]))) {
+      const f = document.createElement("button"); f.type = "button"; f.className = "tarjeta carpeta-d";
+      f.innerHTML = `<span class="ic">${nom === SIN_TIENDA ? "📁" : "🛍️"}</span><b class="nom"></b><small></small>`;
+      f.querySelector(".nom").textContent = nom; f.querySelector("small").textContent = lista.length + (lista.length === 1 ? " prenda" : " prendas");
+      f.onclick = () => { carpetaAbierta = nom; pintarDeseos(); };
+      g.appendChild(f);
+    }
+    return;
+  }
+  if (grupos.size > 1) {
+    const v = document.createElement("button"); v.type = "button"; v.className = "carpeta-volver"; v.style.gridColumn = "1/-1";
+    v.textContent = "‹ Carpetas · " + carpetaAbierta; v.onclick = () => { carpetaAbierta = null; pintarDeseos(); }; g.appendChild(v);
+  }
+  for (const p of grupos.get(carpetaAbierta)) {
     const t = document.createElement("div"); t.className = "tarjeta deseo";
     t.innerHTML = `<img alt=""><span class="nom"></span><small class="precio"></small><div class="deseo-acc"><button class="probar-d"></button><button class="comprada">✓ La compré</button></div>${p.link ? `<a class="web" target="_blank" rel="noopener">Ver en la web ↗</a>` : ""}<button class="x" aria-label="Borrar">&times;</button>`;
     t.querySelector("img").src = urlDe(p); t.querySelector(".nom").textContent = p.nombre; t.querySelector(".precio").textContent = precioTxt(p.precio);
@@ -2915,6 +2940,7 @@ async function hojaDeseo(p, nuevo = false) {
     <div class="sin-modelo"><button type="button" id="dSinModelo">🧍➜👕 Sacar al modelo</button><div class="fila-ia" id="dGemApp" hidden><button type="button" class="guardar" id="dAbrirGem">Abrir en Gemini</button><button type="button" class="sec" id="dPegarGem">📋 Pegar resultado</button></div><button type="button" class="link-btn" id="dDeshacer" hidden>↩ Volver a la foto original</button></div>
     <p class="nota nota-sm" id="dEstado">¿La foto tiene una persona puesta la prenda? Tocá el botón y Gemini deja solo la prenda.</p>
     <label class="campo-d">Precio<input id="dPrecio" inputmode="numeric" placeholder="$"></label>
+    <label class="campo-d">Carpeta (tienda)<input id="dCarpeta" maxlength="30" placeholder="Se completa sola con el link" autocomplete="off"></label>
     <label class="campo-d">Link<span class="fila-link"><input id="dLink" placeholder="https://…" autocomplete="off"><button type="button" id="dPegarLink">📋 Pegar</button></span></label>
     <div class="fila-btn"><button id="dCancelar">Cancelar</button><button class="pri" id="dOk">Guardar</button></div>`;
   hojaPanel.querySelector(".deseo-prev").src = urlDe(p);
@@ -2922,7 +2948,8 @@ async function hojaDeseo(p, nuevo = false) {
   await opcionesTipo($("dTipo"), p.tipo);
   const conPuntos = v => { const d = String(v || "").replace(/\D/g, ""); return d ? Number(d).toLocaleString("es-AR") : ""; };
   $("dNombre").value = p.nombre || ""; $("dPrecio").value = conPuntos(p.precio);
-  $("dPrecio").oninput = () => { $("dPrecio").value = conPuntos($("dPrecio").value); }; $("dLink").value = p.link || "";
+  $("dPrecio").oninput = () => { $("dPrecio").value = conPuntos($("dPrecio").value); }; $("dLink").value = p.link || ""; $("dCarpeta").value = p.carpeta || "";
+  $("dLink").oninput = () => { $("dCarpeta").placeholder = tiendaDeLink($("dLink").value.trim()) || "Se completa sola con el link"; }; $("dLink").oninput();
   $("dPegarLink").onclick = async () => { try { const t = (await navigator.clipboard.readText()).trim(); if (/^https?:\/\//.test(t)) $("dLink").value = t; else aviso("No hay un link copiado"); } catch (e) { $("dLink").focus(); } };
   $("dCancelar").onclick = () => cerrarHoja();
   const orig = { frente: p.frente, forma: p.forma, color: p.color, recortada: p.recortada };
@@ -2964,7 +2991,7 @@ async function hojaDeseo(p, nuevo = false) {
   $("dOk").onclick = async () => {
     const m = await modP, info = m.tipoInfo($("dTipo").value);
     Object.assign(p, { nombre: $("dNombre").value.trim() || info[1], tipo: info[0], slot: info[2], grupo: info[3], temporada: p.temporada && !nuevo ? p.temporada : TEMP_TIPO[info[0]] || "todo",
-      precio: +String($("dPrecio").value).replace(/\D/g, "") || null, link: /^https?:\/\//.test($("dLink").value.trim()) ? $("dLink").value.trim() : null });
+      precio: +String($("dPrecio").value).replace(/\D/g, "") || null, link: /^https?:\/\//.test($("dLink").value.trim()) ? $("dLink").value.trim() : null, carpeta: $("dCarpeta").value.trim() || null });
     await m.guardar(p); cerrarHoja(); URLS.delete(p.id); URLS_SM.delete(p.id); await recargarPropias(); pintarDeseos();
   };
   abrirHoja();
