@@ -405,6 +405,13 @@
   .grilla-acc img { width: 100%; height: 70px; object-fit: contain; } .grilla-acc small { font-size: 11px; }
   .barra-info { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 2px 16px 0; }
   .pill { border: 1.5px solid color-mix(in srgb, var(--sec) 60%, #fff); background: rgba(255,255,255,.85); color: var(--texto); border-radius: 16px; padding: 5px 12px; font-size: 13px; font-weight: 600; }
+  .abrigo-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; padding: 6px 16px; }
+  .abrigo-btn img { height: 22px; width: 22px; object-fit: contain; }
+  .abrigo-btn.con { background: var(--sec); color: #fff; border-color: var(--sec); }
+  .abr-vis { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 2px; }
+  .abr-vis button { border: 0; background: none; font-size: 34px; color: var(--sec); padding: 6px 14px; }
+  .abr-vis img { height: 140px; max-width: 200px; object-fit: contain; }
+  .abr-nom { text-align: center; font-weight: 600; margin: 0 0 8px; }
   .pill.fuerte { background: var(--sec); border-color: var(--sec); color: #fff; }
   .pill.alerta { background: #fff4e0; border-color: #f0b44c; color: #7a4a00; }
   .pill[hidden] { display: none; }
@@ -1070,6 +1077,7 @@ app.innerHTML = `<div class="banner" id="bannerCopia" hidden><span>Hace rato que
   <div class="temporadas" id="temporadas" role="group" aria-label="Temporada"><button data-t="verano">☀️ Verano</button><button data-t="invierno">❄️ Invierno</button></div>
   <div id="collage"></div>
   <div class="acc-look" id="accLook" hidden></div>
+  <div class="barra-info"><button class="pill abrigo-btn" id="abrigoBtn" type="button">🧥 + Agregar abrigo</button></div>
   <div class="barra-info"><button class="pill alerta" id="choque" hidden>⚠ Colores que chocan</button><button class="pill alerta" id="deporte" hidden>⚽ Va con ropa de deporte</button><button class="pill fuerte" id="sugerir">✨ Sugerime</button></div>
   <div class="acciones"><button id="guardarOutfit" class="probar">Guardar look</button>
   <button id="probarIA" class="probar">Probármelo con IA</button></div>`;
@@ -1085,6 +1093,10 @@ const mesVerano = () => { const m = new Date().getMonth(); return m >= 9 || m <=
 const temporada = () => (estado.temporada ||= mesVerano() ? "verano" : "invierno");
 const enTemporada = p => { const t = temporadaDe(p); return t === "todo" || t === temporada(); };
 let PROPIAS = [], DESEOS = [], probandoDeseo = null;
+// Abrigos (buzo, campera, tapado…): no van en la fila del torso; se agregan con el botón "+ Agregar abrigo" debajo del outfit.
+const esAbrigo = p => !!p && p.grupo === "abrigos";
+const abrigosPropios = () => PROPIAS.filter(p => esAbrigo(p) && !p.sucia && !p.perdida && !p.noDisponible && !p.deseo);
+const abrigoActual = () => abrigosPropios().find(p => p.id === estado.abrigo) || null;
 // Deseos que elegiste ver en el placard (los prendés y apagás vos desde la Lista de deseos)
 let deseosPlacard = new Set(JSON.parse(localStorage.getItem("placard-deseosPlacard") || "[]"));
 const guardarDeseosPlacard = () => localStorage.setItem("placard-deseosPlacard", JSON.stringify([...deseosPlacard]));
@@ -1122,7 +1134,7 @@ const urlSinMargen = async p => {
   } catch (e) { return url; }
 };
 const itemsDe = slot => {
-  const f = p => p.slot === slot.id && enTemporada(p) && !p.sucia && !p.perdida;
+  const f = p => p.slot === slot.id && !esAbrigo(p) && enTemporada(p) && !p.sucia && !p.perdida;
   const propias = PROPIAS.filter(f);
   if (!propias.length) return PRENDAS.filter(f).map(p => ({ ...p, base: p.nombre, nada: p.nombre === "Sin nada", nombre: p.nombre + " (ejemplo)" }));
   return slot.id === "cabeza" ? [{ nombre: "Sin nada", nada: true }, ...propias] : propias;
@@ -1263,7 +1275,7 @@ function pintarFila(slot) {
 }
 let ILUS = null;
 import("./ilustraciones.js").then(m => { ILUS = m.ILUSTRACIONES; pintarCollage(); });
-function pintarCollage() { for (const slot of SLOTS) pintarFila(slot); marcarCompleta(); pintarAcc(); }
+function pintarCollage() { for (const slot of SLOTS) pintarFila(slot); marcarCompleta(); pintarAcc(); pintarAbrigo(); }
 // Si en el torso hay un vestido, la fila de piernas queda atenuada
 function marcarCompleta() {
   const t = seleccion().torso;
@@ -1274,6 +1286,7 @@ pintarCollage();
 function seleccion() {
   const sel = {};
   for (const slot of SLOTS) { const items = itemsDe(slot); sel[slot.id] = items[(indice[claveIdx(slot)] || 0) % items.length]; }
+  const ab = abrigoActual(); if (ab) sel.abrigo = ab;
   accDelLook().forEach((p, i) => sel["acc" + i] = p);
   return sel;
 }
@@ -1700,7 +1713,7 @@ function pintarOutfits() {
     t.appendChild(x);
     // Tocar un outfit lo pone en el placard
     t.onclick = () => {
-      temporadaPara(o); guardar(); pintarTemporada();
+      estado.abrigo = o.prendas.abrigo || null; temporadaPara(o); guardar(); pintarTemporada();
       for (const slot of SLOTS) {
         const items = itemsDe(slot), i = items.findIndex(p => p.id && p.id === o.prendas[slot.id]);
         indice[claveIdx(slot)] = i >= 0 ? i : 0;
@@ -2092,6 +2105,7 @@ const NOMBRE_SLOT = { cabeza: "Cabeza", torso: "Torso", piernas: "Piernas", calz
 const NOMBRE_GRUPO = { remeras: "remeras", abrigos: "abrigos", verano: "verano", invierno: "invierno" };
 // Mis prendas: grilla con filtros por zona y color, orden por uso
 let filtroZona = "todo", filtroColor = null;
+const zonaDe = p => esAbrigo(p) ? "abrigo" : p.slot;
 const COL_NOM = [["negro",[25,25,25]],["blanco",[245,245,245]],["gris",[130,130,135]],["rojo",[200,40,40]],["rosa",[245,150,190]],["naranja",[240,140,40]],["amarillo",[240,215,60]],["verde",[60,150,70]],["celeste",[130,190,235]],["azul",[40,80,190]],["azul marino",[25,35,90]],["violeta lila morado",[130,80,180]],["marrón",[120,80,50]],["beige crema",[220,200,165]]];
 const nombreDeColor = hex => { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || ""); if (!m) return ""; const c = [1, 2, 3].map(i => parseInt(m[i], 16)); let mejor = "", d0 = 1e9; for (const [n, r] of COL_NOM) { const d = (r[0] - c[0]) ** 2 + (r[1] - c[1]) ** 2 + (r[2] - c[2]) ** 2; if (d < d0) { d0 = d; mejor = n; } } return mejor; };
 // Girar o agrandar la foto de una prenda (se guarda en la prenda)
@@ -2136,8 +2150,8 @@ async function pintarLista() {
   if (!hay) { cont.innerHTML = `<p class="vacio">Todavía no cargaste prendas. Tocá + arriba a la derecha.</p>`; return; }
   // Zonas
   fz.innerHTML = "";
-  for (const [id, nom] of [["todo", "Todo"], ...SLOTS.map(sl => [sl.id, NOMBRE_SLOT[sl.id]]), ["accesorio", "Accesorios"]]) {
-    if (id !== "todo" && !PROPIAS.some(p => p.slot === id)) continue;
+  for (const [id, nom] of [["todo", "Todo"], ...SLOTS.map(sl => [sl.id, NOMBRE_SLOT[sl.id]]), ["abrigo", "Abrigos"], ["accesorio", "Accesorios"]]) {
+    if (id !== "todo" && !PROPIAS.some(p => zonaDe(p) === id)) continue;
     const b = document.createElement("button"); b.type = "button"; b.textContent = nom;
     b.setAttribute("aria-pressed", String(filtroZona === id));
     b.onclick = () => { filtroZona = id; pintarLista(); };
@@ -2158,7 +2172,7 @@ async function pintarLista() {
   }
   // Lista
   const orden = document.getElementById("ordenPrendas").value;
-  const lista = PROPIAS.filter(p => (filtroZona === "todo" || p.slot === filtroZona) && (!filtroColor || (p.color && distColor(p.color, filtroColor) < 60)) && coincideBusqueda(p))
+  const lista = PROPIAS.filter(p => (filtroZona === "todo" || zonaDe(p) === filtroZona) && (!filtroColor || (p.color && distColor(p.color, filtroColor) < 60)) && coincideBusqueda(p))
     .sort((a, b) => orden === "nuevas" ? b.creada - a.creada : orden === "menos" ? vecesUsada(a.id) - vecesUsada(b.id) : vecesUsada(b.id) - vecesUsada(a.id));
   cont.innerHTML = "";
   const grilla = document.createElement("div"); grilla.className = "grilla";
@@ -2533,7 +2547,7 @@ async function pintarTipos() {
   const { TIPOS } = await modP;
   const cont = document.getElementById("tipos"); cont.innerHTML = "";
   const p = perfil() === "mujer" ? "m" : "h";
-  const secciones = [["cabeza", null, "Cabeza"], ["torso", "remeras", "Torso · remeras"], ["torso", "abrigos", "Torso · abrigos"],
+  const secciones = [["cabeza", null, "Cabeza"], ["torso", "remeras", "Torso · remeras"], ["torso", "abrigos", "Abrigos"],
     ["piernas", "verano", "Piernas · verano"], ["piernas", "invierno", "Piernas · invierno"], ["calzado", null, "Calzado"], ["accesorio", null, "Accesorios"]];
   for (const [sl, gr, tit] of secciones) {
     const h = document.createElement("h3"); h.textContent = tit;
@@ -2647,7 +2661,7 @@ function hojaOutfit(o) {
   abrirHoja();
 }
 function ponerOutfit(o) {
-  temporadaPara(o); guardar(); pintarTemporada();
+  estado.abrigo = o.prendas.abrigo || null; temporadaPara(o); guardar(); pintarTemporada();
   for (const slot of SLOTS) {
     const items = itemsDe(slot), i = items.findIndex(p => p.id && p.id === o.prendas[slot.id]);
     indice[claveIdx(slot)] = i >= 0 ? i : 0;
@@ -3176,6 +3190,56 @@ pintarClima(); traerClima(false);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) traerClima(false); });
 setInterval(() => traerClima(false), 10 * 60e3);
 
+// ---------- Abrigo: botón "+" debajo del outfit ----------
+function pintarAbrigo() {
+  const b = document.getElementById("abrigoBtn"), a = abrigoActual();
+  b.textContent = ""; b.classList.toggle("con", !!a);
+  if (a) { const i = document.createElement("img"); i.src = urlDe(a); i.alt = ""; b.append(i, a.nombre + " · cambiar"); }
+  else b.textContent = "🧥 + Agregar abrigo";
+}
+document.getElementById("abrigoBtn").onclick = () => hojaAbrigo();
+// Elige un abrigo que combine con lo que ya está armado (remera, pantalón, calzado): colores, outfits guardados y uso reciente
+function sugerirAbrigo() {
+  const lista = abrigosPropios();
+  if (!lista.length) return null;
+  const look = Object.entries(seleccion()).filter(([z, p]) => z !== "abrigo" && p && p.id).map(([, p]) => p);
+  const ids = new Set(look.map(p => p.id)), par = {};
+  for (const o of outfits) { const ab = o.prendas.abrigo; if (!ab) continue; const w = o.fav ? 3 : 1; for (const id of Object.values(o.prendas)) if (id && ids.has(id)) par[ab] = (par[ab] || 0) + w; }
+  const hace = d => Date.now() - d * 864e5; let mejor = null;
+  for (const p of lista) {
+    let pts = Math.random() * 2;
+    if (p.id === estado.abrigo && lista.length > 1) pts -= 4;
+    pts += Math.min(par[p.id] || 0, 6) * 0.6;
+    if (ultimoUso(p.id) > hace(3)) pts -= 2;
+    for (const q of look) if (p.color && q.color && chocan(p.color, q.color)) pts -= 4;
+    if (!combinaDeporte([...look, p])) pts -= 100;
+    if (!mejor || pts > mejor.pts) mejor = { p, pts };
+  }
+  return mejor.p;
+}
+function hojaAbrigo() {
+  const lista = abrigosPropios();
+  if (!lista.length) {
+    hojaPanel.innerHTML = `<h3>🧥 Abrigo</h3><p class="sub">Todavía no cargaste buzos ni camperas. Tocá + en Mis prendas y elegí "Abrigos".</p><div class="fila-btn"><button class="pri" id="abOk">Listo</button></div>`;
+    document.getElementById("abOk").onclick = cerrarHoja; abrirHoja(); return;
+  }
+  hojaPanel.innerHTML = `<h3>🧥 Abrigo</h3><div class="abr-vis"><button type="button" id="abAnt" aria-label="Anterior">&#8249;</button><div id="abImg"></div><button type="button" id="abSig" aria-label="Siguiente">&#8250;</button></div><p class="abr-nom" id="abNom"></p>
+    <div class="fila-btn"><button id="abSug">❄️ Sugerime abrigado</button><button id="abSin">Sin abrigo</button></div><div class="fila-btn"><button class="pri" id="abOk">Listo</button></div>`;
+  const items = [null, ...lista];
+  const pinta = () => {
+    const a = abrigoActual(), cont = document.getElementById("abImg"); cont.textContent = "";
+    if (a) { const i = document.createElement("img"); i.src = urlDe(a); i.alt = a.nombre; cont.appendChild(i); } else cont.textContent = "—";
+    document.getElementById("abNom").textContent = a ? a.nombre : "Sin abrigo";
+    guardar(); pintarAbrigo();
+  };
+  const mover = d => { const i = Math.max(0, items.findIndex(p => (p && p.id) === estado.abrigo)); const n = items[(i + d + items.length) % items.length]; estado.abrigo = n ? n.id : null; pinta(); };
+  document.getElementById("abAnt").onclick = () => mover(-1);
+  document.getElementById("abSig").onclick = () => mover(1);
+  document.getElementById("abSug").onclick = () => { const p = sugerirAbrigo(); if (p) { estado.abrigo = p.id; pinta(); } };
+  document.getElementById("abSin").onclick = () => { estado.abrigo = null; pinta(); cerrarHoja(); };
+  document.getElementById("abOk").onclick = cerrarHoja;
+  pinta(); abrirHoja();
+}
 // ---------- Sugerime un outfit ----------
 // Sugerime: parte de tus outfits favoritos, tus estilos, tus colores y tu placard; el clima pesa poco.
 document.getElementById("sugerir").onclick = async () => {
@@ -3191,9 +3255,9 @@ document.getElementById("sugerir").onclick = async () => {
     for (const id of ids) afin[id] = (afin[id] || 0) + peso;
     for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) par[clave(ids[i], ids[j])] = (par[clave(ids[i], ids[j])] || 0) + peso;
   }
-  const grupoClima = { piernas: c ? (c.max >= 24 ? "verano" : "invierno") : null, torso: c ? (c.max < 17 ? "abrigos" : "remeras") : null };
+  const grupoClima = { piernas: c ? (c.max >= 24 ? "verano" : "invierno") : null, torso: null };
   const opciones = SLOTS.map(slot => {
-    const propias = PROPIAS.filter(p => p.slot === slot.id && !p.noDisponible && !p.deseo && enTemporada(p));
+    const propias = PROPIAS.filter(p => p.slot === slot.id && !esAbrigo(p) && !p.noDisponible && !p.deseo && enTemporada(p));
     if (bloqueos[slot.id]) { const act = seleccion()[slot.id]; return [act && (act.id || act.nada) ? act : null]; }
     if (!propias.length) return [null];
     return slot.id === "cabeza" ? [{ nada: true }, ...propias] : propias;
