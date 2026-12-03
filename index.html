@@ -405,6 +405,13 @@
   .grilla-acc img { width: 100%; height: 70px; object-fit: contain; } .grilla-acc small { font-size: 11px; }
   .barra-info { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 2px 16px 0; }
   .pill { border: 1.5px solid color-mix(in srgb, var(--sec) 60%, #fff); background: rgba(255,255,255,.85); color: var(--texto); border-radius: 16px; padding: 5px 12px; font-size: 13px; font-weight: 600; }
+  .mas-wrap { position: relative; display: inline-block; }
+  .mas-btn { border-style: dashed; color: var(--pri); font-size: 14px; padding: 6px 16px; }
+  .menu-mas { position: absolute; bottom: calc(100% + 6px); left: 0; background: #fff; border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.22); padding: 4px; z-index: 6; min-width: 140px; }
+  .menu-mas[hidden] { display: none; }
+  .menu-mas button { display: block; width: 100%; border: 0; background: none; text-align: left; font: inherit; font-size: 15px; font-weight: 600; padding: 9px 12px; border-radius: 10px; color: var(--texto); }
+  .menu-mas button + button { border-top: 1px solid rgba(0,0,0,.07); }
+  body.oscuro .menu-mas { background: var(--card); }
   .abrigo-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; padding: 6px 16px; }
   .abrigo-btn img { height: 22px; width: 22px; object-fit: contain; }
   .abrigo-btn.con { background: var(--sec); color: #fff; border-color: var(--sec); }
@@ -1077,8 +1084,7 @@ app.innerHTML = `<div class="banner" id="bannerCopia" hidden><span>Hace rato que
   <div class="temporadas" id="temporadas" role="group" aria-label="Temporada"><button data-t="verano">☀️ Verano</button><button data-t="invierno">❄️ Invierno</button></div>
   <div id="collage"></div>
   <div class="acc-look" id="accLook" hidden></div>
-  <div class="barra-info"><button class="pill abrigo-btn" id="abrigoBtn" type="button">🧥 + Agregar abrigo</button></div>
-  <div class="barra-info"><button class="pill alerta" id="choque" hidden>⚠ Colores que chocan</button><button class="pill alerta" id="deporte" hidden>⚽ Va con ropa de deporte</button><button class="pill fuerte" id="sugerir">✨ Sugerime</button></div>
+  <div class="barra-info"><button class="pill alerta" id="choque" hidden>⚠ Colores que chocan</button><button class="pill alerta" id="deporte" hidden>⚽ Va con ropa de deporte</button><span class="mas-wrap"><button class="pill mas-btn" id="masBtn" type="button" aria-haspopup="true" aria-expanded="false">＋ Agregar</button><div class="menu-mas" id="menuMas" hidden><button type="button" id="mAcc">👜 Accesorio</button><button type="button" id="mAbr">🧥 Abrigo</button></div></span><button class="pill fuerte" id="sugerir">✨ Sugerime</button></div>
   <div class="acciones"><button id="guardarOutfit" class="probar">Guardar look</button>
   <button id="probarIA" class="probar">Probármelo con IA</button></div>`;
 
@@ -1300,15 +1306,20 @@ function ponerAccDe(o) { accLook = accDeOutfit(o); guardarAcc(); pintarAcc(); }
 function pintarAcc() {
   const f = document.getElementById("accLook"); if (!f) return;
   const todos = ACCESORIOS();
-  f.hidden = false; f.innerHTML = "";
+  f.innerHTML = "";
+  const ab = abrigoActual();
+  f.hidden = !(ab || accDelLook().length);
+  if (ab) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "acc-cuadro"; b.title = "Abrigo: " + ab.nombre;
+    b.innerHTML = `<img alt=""><span>🧥</span>`; b.querySelector("img").src = urlDe(ab); b.querySelector("img").alt = ab.nombre;
+    b.onclick = () => hojaAbrigo(); f.appendChild(b);
+  }
   for (const p of accDelLook()) {
     const b = document.createElement("button"); b.type = "button"; b.className = "acc-cuadro"; b.title = p.nombre;
     b.innerHTML = `<img alt=""><span>×</span>`; b.querySelector("img").src = urlDe(p); b.querySelector("img").alt = p.nombre;
     b.onclick = () => { accLook = accLook.filter(id => id !== p.id); guardarAcc(); pintarAcc(); if (window.__extras) revisarColores(); };
     f.appendChild(b);
   }
-  const mas = document.createElement("button"); mas.type = "button"; mas.className = "acc-cuadro acc-mas"; mas.textContent = (accLook || []).length ? "+" : "+ Accesorio";
-  mas.onclick = hojaAcc; f.appendChild(mas);
 }
 function hojaAcc() {
   hojaPanel.innerHTML = `<h3>Accesorios del look</h3><p class="sub">Tocá los que quieras sumar. Podés elegir varios.</p><div class="grilla-acc" id="accGrilla"></div><div class="fila-btn"><button class="pri" id="accOk">Listo</button></div>`;
@@ -3191,13 +3202,16 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) trae
 setInterval(() => traerClima(false), 10 * 60e3);
 
 // ---------- Abrigo: botón "+" debajo del outfit ----------
-function pintarAbrigo() {
-  const b = document.getElementById("abrigoBtn"), a = abrigoActual();
-  b.textContent = ""; b.classList.toggle("con", !!a);
-  if (a) { const i = document.createElement("img"); i.src = urlDe(a); i.alt = ""; b.append(i, a.nombre + " · cambiar"); }
-  else b.textContent = "🧥 + Agregar abrigo";
+function pintarAbrigo() { pintarAcc(); }
+// Menú "＋ Agregar": Accesorio o Abrigo
+{
+  const btn = document.getElementById("masBtn"), menu = document.getElementById("menuMas");
+  const cerrar = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+  btn.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); };
+  document.addEventListener("click", cerrar);
+  document.getElementById("mAcc").onclick = () => { cerrar(); hojaAcc(); };
+  document.getElementById("mAbr").onclick = () => { cerrar(); hojaAbrigo(); };
 }
-document.getElementById("abrigoBtn").onclick = () => hojaAbrigo();
 // Elige un abrigo que combine con lo que ya está armado (remera, pantalón, calzado): colores, outfits guardados y uso reciente
 function sugerirAbrigo() {
   const lista = abrigosPropios();
