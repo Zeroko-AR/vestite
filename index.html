@@ -468,6 +468,9 @@
   .ac-it.orig { background: linear-gradient(135deg, #2e8fd6 50%, #e0559a 50%); }
   .ac-it[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--pri); transform: scale(1.1); }
   .rueda { -webkit-appearance: none; appearance: none; width: 100%; height: 26px; border-radius: 13px; margin: 2px 0 10px; border: 2px solid #fff; box-shadow: 0 0 0 1.5px #0003; background: linear-gradient(90deg, hsl(0 80% 55%), hsl(40 85% 55%), hsl(80 80% 50%), hsl(120 70% 45%), hsl(160 75% 45%), hsl(200 85% 52%), hsl(240 80% 60%), hsl(280 75% 58%), hsl(320 80% 58%), hsl(359 80% 55%)); opacity: .85; }
+  #acInt { background: linear-gradient(90deg, #888, #2e8fd6); }
+  .ac-libre { display: grid; place-items: center; position: relative; font-size: 18px; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); overflow: hidden; }
+  .ac-libre input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
   .rueda.activa { opacity: 1; box-shadow: 0 0 0 3px var(--pri); }
   .rueda::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 3px solid var(--pri); box-shadow: 0 2px 6px #0004; }
   .rueda::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid var(--pri); }
@@ -944,8 +947,10 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
     <p class="nota">Automático sigue al iPhone: si está en modo oscuro, Vestite se pone grafito y dorado.</p>
   </div>
   <div class="pcard"><h3>Color de la app</h3><div class="acentos" id="acentos"></div>
-    <p class="nota ac-lbl">🎨 O elegí cualquier color: deslizá por la rueda</p>
-    <input type="range" id="acRueda" class="rueda" min="0" max="359" step="1" aria-label="Color a elección">
+    <p class="nota ac-lbl">🎨 Elegí cualquier color: tono</p>
+    <input type="range" id="acRueda" class="rueda" min="0" max="359" step="1" aria-label="Tono">
+    <p class="nota ac-lbl">Intensidad (de gris a color vivo)</p>
+    <input type="range" id="acInt" class="rueda" min="0" max="100" step="1" value="100" aria-label="Intensidad">
     <p class="nota">Elegí el color principal: el fondo y los botones se adaptan solos, en claro y en oscuro. "Original" vuelve al estilo Costa de tu perfil.</p></div>
   <div class="pcard"><h3>Mis estilos</h3><div class="chips" id="estilos"></div>
     <div class="est-nuevo"><input type="text" id="estiloNuevo" maxlength="20" placeholder="Agregar otro estilo…" autocomplete="off"><button type="button" class="guardar" id="estiloNuevoOk">+ Agregar</button></div></div>
@@ -987,29 +992,41 @@ function aplicarTema() {
 }
 // Color de acento a elección: se deriva todo (fondo, tarjetas, botones) del tono, en claro u oscuro
 const ACENTOS = [["Original", null], ["Azul", 205], ["Turquesa", 175], ["Verde", 145], ["Naranja", 25], ["Rojo", 355], ["Rosa", 330], ["Violeta", 270]];
-const leerAcento = () => { const v = localStorage.getItem("placard-acento"); return v == null || v === "" ? null : +v; };
+const leerAcento = () => { const v = localStorage.getItem("placard-acento"); if (v == null || v === "") return null; const [h, sa] = v.split(","); return { h: +h, f: sa == null ? 1 : Math.max(0, Math.min(1, +sa / 100)) }; };
+const guardarAcento = (h, sa) => localStorage.setItem("placard-acento", Math.round(h) + "," + Math.round(sa));
 function aplicarAcento() {
-  const b = document.body, h = leerAcento(), props = ["--pri", "--sec", "--f1", "--f2", "--f3", "--onac", "--sobre", "--card", "--card2", "--texto", "--t1", "--sh", "--bg"];
-  if (h == null) { props.forEach(k => b.style.removeProperty(k)); pintarAcentos(); return; }
-  const osc = b.classList.contains("oscuro"), v = {};
-  if (osc) Object.assign(v, { "--pri": `hsl(${h} 100% 70%)`, "--sec": `hsl(${h} 100% 70%)`, "--f1": `hsl(${h} 50% 11%)`, "--f2": `hsl(${h} 42% 19%)`, "--f3": `hsl(${(h + 40) % 360} 36% 22%)`, "--onac": `hsl(${h} 70% 12%)`, "--sobre": `hsl(${h} 70% 12%)`, "--card": `hsl(${h} 36% 20%)`, "--card2": `hsl(${h} 34% 25%)`, "--sh": "0 8px 24px #00000044", "--bg": `hsl(${h} 42% 19%)` });
-  else Object.assign(v, { "--pri": `hsl(${h} 70% 48%)`, "--sec": `hsl(${h} 70% 48%)`, "--f1": `hsl(${h} 100% 93%)`, "--f2": `hsl(${(h + 28) % 360} 100% 95%)`, "--f3": `hsl(${(h + 70) % 360} 100% 94%)`, "--onac": "#fff", "--texto": `hsl(${h} 50% 17%)`, "--sh": `0 8px 24px hsl(${h} 70% 48% / .16)` });
+  const b = document.body, A = leerAcento(), props = ["--pri", "--sec", "--f1", "--f2", "--f3", "--onac", "--sobre", "--card", "--card2", "--texto", "--t1", "--sh", "--bg"];
+  if (A == null) { props.forEach(k => b.style.removeProperty(k)); pintarAcentos(); return; }
+  const { h, f } = A, q = x => Math.round(x * f), osc = b.classList.contains("oscuro"), v = {};
+  if (osc) Object.assign(v, { "--pri": `hsl(${h} ${q(100)}% 70%)`, "--sec": `hsl(${h} ${q(100)}% 70%)`, "--f1": `hsl(${h} ${q(50)}% 11%)`, "--f2": `hsl(${h} ${q(42)}% 19%)`, "--f3": `hsl(${(h + 40) % 360} ${q(36)}% 22%)`, "--onac": `hsl(${h} ${q(70)}% 12%)`, "--sobre": `hsl(${h} ${q(70)}% 12%)`, "--card": `hsl(${h} ${q(36)}% 20%)`, "--card2": `hsl(${h} ${q(34)}% 25%)`, "--sh": "0 8px 24px #00000044", "--bg": `hsl(${h} ${q(42)}% 19%)`, "--texto": `hsl(${h} ${q(100)}% 96%)`, "--t1": `hsl(${h} ${q(100)}% 96%)` });
+  else Object.assign(v, { "--pri": `hsl(${h} ${q(70)}% 48%)`, "--sec": `hsl(${h} ${q(70)}% 48%)`, "--f1": `hsl(${h} ${q(100)}% 93%)`, "--f2": `hsl(${(h + 28) % 360} ${q(100)}% 95%)`, "--f3": `hsl(${(h + 70) % 360} ${q(100)}% 94%)`, "--onac": "#fff", "--texto": `hsl(${h} ${q(50)}% 17%)`, "--sh": `0 8px 24px hsl(${h} ${q(70)}% 48% / .16)` });
   for (const k of props) { if (k in v) b.style.setProperty(k, v[k]); else b.style.removeProperty(k); }
-  if (osc) { b.style.setProperty("--texto", `hsl(${h} 100% 96%)`); b.style.setProperty("--t1", `hsl(${h} 100% 96%)`); }
   pintarAcentos();
+}
+function hexAHsl(hex) {
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, bl = (n & 255) / 255, mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), l = (mx + mn) / 2, d = mx - mn;
+  let h = 0, sa = 0; if (d) { sa = d / (1 - Math.abs(2 * l - 1)); h = mx === r ? ((g - bl) / d) % 6 : mx === g ? (bl - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; }
+  return [h, sa * 100];
 }
 function pintarAcentos() {
   const c = document.getElementById("acentos"); if (!c) return; const act = leerAcento();
   if (!c.children.length) {
-    c.innerHTML = ACENTOS.map(([n, h]) => `<button type="button" class="ac-it${h == null ? " orig" : ""}" data-h="${h ?? ""}" aria-label="${n}" title="${n}" style="${h == null ? "" : `background:hsl(${h} 75% 52%)`}"></button>`).join("");
-    c.querySelectorAll(".ac-it").forEach(b => b.onclick = () => { if (b.dataset.h === "") localStorage.removeItem("placard-acento"); else localStorage.setItem("placard-acento", b.dataset.h); aplicarAcento(); });
+    c.innerHTML = ACENTOS.map(([n, h]) => `<button type="button" class="ac-it${h == null ? " orig" : ""}" data-h="${h ?? ""}" aria-label="${n}" title="${n}" style="${h == null ? "" : `background:hsl(${h} 75% 52%)`}"></button>`).join("") + `<label class="ac-it ac-libre" title="Cualquier color" aria-label="Elegir cualquier color">🎨<input type="color" id="acNativo" value="#2e8fd6"></label>`;
+    c.querySelectorAll("button.ac-it").forEach(b => b.onclick = () => { if (b.dataset.h === "") localStorage.removeItem("placard-acento"); else guardarAcento(+b.dataset.h, 100); aplicarAcento(); });
+    c.querySelector("#acNativo").oninput = e => { const [h, sa] = hexAHsl(e.target.value); guardarAcento(h, Math.min(100, sa / 70 * 100)); aplicarAcento(); };
   }
-  c.querySelectorAll(".ac-it").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.h === "" ? null : +b.dataset.h) === act)));
-  const r = document.getElementById("acRueda");
+  c.querySelectorAll("button.ac-it").forEach(b => b.setAttribute("aria-pressed", String(act ? (b.dataset.h !== "" && +b.dataset.h === act.h && act.f === 1) : b.dataset.h === "")));
+  const r = document.getElementById("acRueda"), rs = document.getElementById("acInt");
   if (r) {
-    if (act != null && +r.value !== act && document.activeElement !== r) r.value = act;
-    r.classList.toggle("activa", act != null);
-    if (!r.dataset.listo) { r.dataset.listo = "1"; r.oninput = () => { localStorage.setItem("placard-acento", r.value); aplicarAcento(); }; }
+    if (act && document.activeElement !== r) r.value = act.h;
+    if (act && rs && document.activeElement !== rs) rs.value = Math.round(act.f * 100);
+    r.classList.toggle("activa", !!act);
+    if (rs) rs.style.background = `linear-gradient(90deg, hsl(${act ? act.h : 210} 0% 55%), hsl(${act ? act.h : 210} 80% 50%))`;
+    if (!r.dataset.listo) {
+      r.dataset.listo = "1";
+      const upd = () => { guardarAcento(r.value, rs ? rs.value : 100); aplicarAcento(); };
+      r.oninput = upd; if (rs) rs.oninput = upd;
+    }
   }
 }
 oscuroMQ.addEventListener?.("change", aplicarTema);
