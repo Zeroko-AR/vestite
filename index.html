@@ -3258,7 +3258,7 @@ function hojaAbrigo() {
 }
 // ---------- Sugerime un outfit ----------
 // Sugerime: parte de tus outfits favoritos, tus estilos, tus colores y tu placard; el clima pesa poco.
-document.getElementById("sugerir").onclick = async () => {
+async function sugerirOutfit(plan) {
   if (!PROPIAS.length) { aviso("Cargá algunas prendas tuyas y te sugiero combinaciones."); return; }
   const c = await traerClima(true);
   const misEstilos = new Set(JSON.parse(localStorage.getItem("placard-estilos") || "[]"));
@@ -3288,6 +3288,7 @@ document.getElementById("sugerir").onclick = async () => {
     let puntos = Math.random() * 3;
     for (const p of reales) { if (actuales.has(p.id)) puntos -= 4; puntos -= recientes.filter(f => f.split("|").includes(p.id)).length * 1.5; }
     for (const p of reales) {
+      puntos += bonoPlan(plan, p);
       puntos += Math.min(afin[p.id] || 0, 6) * 0.6;
       if (p.color && fav.some(f => distColor(f, p.color) < 70)) puntos += 1;
       const u = ultimoUso(p.id); if (u > hace(3)) puntos -= 2.5;
@@ -3316,7 +3317,7 @@ document.getElementById("sugerir").onclick = async () => {
     const look = mejor.combo.filter(p => p && p.id), cols = look.map(p => p.color).filter(Boolean);
     const bolsa = t => ["mochila", "rinonera", "bolso", "cartera"].includes(t) ? "bolsa" : t;
     const cand = ACCESORIOS().filter(p => !p.deseo && !p.noDisponible && enTemporada(p) && !cols.some(cc => p.color && chocan(cc, p.color)) && combinaDeporte([...look, p]))
-      .map(p => ({ p, s: Math.random() * 1.5 + Math.min(afin[p.id] || 0, 6) * 0.5 + (p.color && fav.some(f => distColor(f, p.color) < 70) ? 1 : 0) + look.reduce((a, q) => a + Math.min(par[clave(p.id, q.id)] || 0, 4) * 0.4, 0) }))
+      .map(p => ({ p, s: Math.random() * 1.5 + Math.min(afin[p.id] || 0, 6) * 0.5 + bonoPlan(plan, p) + (p.color && fav.some(f => distColor(f, p.color) < 70) ? 1 : 0) + look.reduce((a, q) => a + Math.min(par[clave(p.id, q.id)] || 0, 4) * 0.4, 0) }))
       .sort((x, y) => y.s - x.s);
     const n = cand.length ? Math.min(cand.length, Math.random() < 0.35 ? 1 : 2) : 0, elegidos = [], usados = new Set();
     for (const { p } of cand) { if (elegidos.length >= n) break; if (usados.has(bolsa(p.tipo))) continue; usados.add(bolsa(p.tipo)); elegidos.push(p.id); }
@@ -3336,12 +3337,61 @@ document.getElementById("sugerir").onclick = async () => {
   nota.innerHTML = c ? `<span class="ic"></span> <b></b> · <span class="tx"></span>` : `<span class="ic">✨</span> <span class="tx"></span>`;
   if (c) { nota.querySelector(".ic").textContent = CODIGOS(c.codigo); nota.querySelector("b").textContent = c.ahora != null ? `${Math.round(c.ahora)}° ahora` : `${Math.round(c.max)}° hoy`; }
   nota.querySelector(".tx").textContent = c
-    ? capital(fresco) + (razones.length ? " con " + razones.join(" y ") + "." : " con tu placard.")
-    : (razones.length ? "Con " + razones.join(" y ") + "." : "Una combinación nueva con tu placard.");
+    ? (plan ? `Para ${plan.nombre.toLowerCase()}: ` : "") + (plan ? fresco : capital(fresco)) + (razones.length ? " con " + razones.join(" y ") + "." : " con tu placard.")
+    : (plan ? `Para ${plan.nombre.toLowerCase()}. ` : "") + (razones.length ? "Con " + razones.join(" y ") + "." : "Una combinación nueva con tu placard.");
   nota.hidden = false;
   clearTimeout(window.tNota); window.tNota = setTimeout(notaClimaBase, 7000);
   nota.onclick = notaClimaBase;
-};
+}
+// ---------- Sugerime según el plan ----------
+// Cada plan dice qué tipos de prenda le van (+) y cuáles no (−). "dep" = prefiere ropa de deporte.
+const PLANES = [
+  { id: "oficina", ic: "💼", nombre: "Oficina", si: ["camisa", "chomba", "blusa", "pantalon", "pollera", "vestido", "cardigan", "sweater", "zapatos", "chatitas", "tacos", "reloj", "cartera", "cinturon"], no: ["jogging", "short", "bermuda", "malla", "bikini", "musculosa", "top", "ojotas", "pantuflas", "gorra", "gorro", "rinonera"] },
+  { id: "cena", ic: "🍽️", nombre: "Cena", si: ["camisa", "blusa", "vestido", "pantalon", "jean", "pollera", "cardigan", "zapatos", "botas", "tacos", "chatitas", "borcegos", "reloj", "cartera", "cinturon"], no: ["jogging", "short", "bermuda", "malla", "bikini", "musculosa", "ojotas", "pantuflas", "gorra", "gorro", "rinonera", "mochila"] },
+  { id: "gym", ic: "🏋️", nombre: "Gym", dep: true, si: ["zapatillas", "jogging", "short", "calzas", "remera", "musculosa", "top", "gorra", "mochila", "reloj"], no: ["camisa", "blusa", "vestido", "pantalon", "jean", "pollera", "zapatos", "tacos", "chatitas", "botas", "cartera", "sombrero"] },
+  { id: "cumple", ic: "🎂", nombre: "Cumple", si: ["vestido", "camisa", "blusa", "pollera", "jean", "pantalon", "top", "zapatos", "tacos", "chatitas", "zapatillas", "reloj", "cartera", "anteojos"], no: ["jogging", "malla", "bikini", "ojotas", "pantuflas", "rinonera", "mochila"] },
+  { id: "salida", ic: "🥂", nombre: "Salida", si: ["jean", "pantalon", "pollera", "top", "blusa", "camisa", "remera", "vestido", "campera", "borcegos", "botas", "tacos", "zapatillas", "reloj", "cartera"], no: ["jogging", "short", "malla", "bikini", "ojotas", "pantuflas", "mochila"] },
+  { id: "casual", ic: "☕", nombre: "Casual", si: ["remera", "jean", "buzo", "sweater", "zapatillas", "short", "bermuda", "gorra", "mochila"], no: ["zapatos", "tacos", "malla", "bikini", "pantuflas"] },
+  { id: "viaje", ic: "✈️", nombre: "Viaje", si: ["jogging", "jean", "remera", "buzo", "campera", "zapatillas", "mochila", "rinonera", "calzas"], no: ["tacos", "zapatos", "pollera", "vestido", "malla", "bikini", "pantuflas"] },
+];
+const PALABRAS_PLAN = { oficina: ["oficina", "trabajo", "reunión", "reunion", "entrevista"], cena: ["cena", "restaurante", "almuerzo", "cita", "novi", "suegr", "familia"], gym: ["gym", "gimnasio", "entren", "correr", "running", "deporte", "fútbol", "futbol", "pádel", "padel"], cumple: ["cumple", "fiesta", "casamiento", "boda", "evento", "bautismo"], salida: ["salida", "boliche", "bar", "amigos", "joda", "baile", "birra"], viaje: ["viaje", "vuelo", "avión", "avion", "paseo", "excursión", "excursion"] };
+const leerPlanesExtra = () => { try { return JSON.parse(localStorage.getItem("placard-planes-extra") || "[]"); } catch (e) { return []; } };
+// Para un plan que escribís vos: si se parece a uno conocido usa ese perfil; si no, uno neutro
+function planDeTexto(txt) {
+  const t = txt.toLowerCase(), base = PLANES.find(p => (PALABRAS_PLAN[p.id] || []).some(w => t.includes(w))) || PLANES.find(p => p.id === "casual");
+  return { ...base, id: "x-" + t, ic: "📝", nombre: txt };
+}
+function bonoPlan(plan, p) {
+  if (!plan) return 0;
+  let b = 0;
+  if (plan.si.includes(p.tipo)) b += 2.5;
+  if (plan.no.includes(p.tipo)) b -= 6;
+  const dep = usoDe(p) === "deporte";
+  if (plan.dep) b += dep ? 2.5 : 0; else if (dep) b -= 2.5;
+  return b;
+}
+function hojaPlanes() {
+  const extra = leerPlanesExtra(), chip = (id, ic, nom) => `<button type="button" data-plan="${id}">${ic} ${nom}</button>`;
+  hojaPanel.innerHTML = `<h3>✨ ¿Para qué plan?</h3><div class="chips" id="plChips">${PLANES.map(p => chip(p.id, p.ic, p.nombre)).join("")}${extra.map(n => chip("x:" + n, "📝", n.replace(/</g, "&lt;"))).join("")}<button type="button" id="plOtro">➕ Otro</button></div>
+    <input type="text" id="plTxt" maxlength="40" placeholder="Escribí tu plan (ej: asado en lo de mi tío)" autocomplete="off" hidden>
+    <div class="fila-btn"><button class="pri" id="plIr" hidden>✨ Sugerime para este plan</button></div>
+    <div class="fila-btn"><button id="plSin">Sugerime sin plan</button></div>`;
+  const txt = document.getElementById("plTxt"), ir = document.getElementById("plIr");
+  const usar = plan => { cerrarHoja(); sugerirOutfit(plan); };
+  hojaPanel.querySelectorAll("[data-plan]").forEach(b => b.onclick = () => {
+    const id = b.dataset.plan; usar(id.startsWith("x:") ? planDeTexto(id.slice(2)) : PLANES.find(p => p.id === id));
+  });
+  document.getElementById("plOtro").onclick = () => { txt.hidden = false; ir.hidden = false; txt.focus(); };
+  const listo = () => {
+    const v = txt.value.trim(); if (!v) { aviso("Escribí tu plan primero"); return; }
+    const l = leerPlanesExtra(); if (!l.some(x => x.toLowerCase() === v.toLowerCase())) { l.push(v); localStorage.setItem("placard-planes-extra", JSON.stringify(l.slice(-8))); }
+    usar(planDeTexto(v));
+  };
+  ir.onclick = listo; txt.onkeydown = e => { if (e.key === "Enter") listo(); };
+  document.getElementById("plSin").onclick = () => usar(null);
+  abrirHoja();
+}
+document.getElementById("sugerir").onclick = hojaPlanes;
 
 // ---------- Compartir un outfit como imagen ----------
 async function compartirOutfit(o) {
