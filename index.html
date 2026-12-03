@@ -2189,8 +2189,13 @@ function hojaTemporada(p) {
     <div class="prestada-fila"><span>❓ Está perdida</span><button type="button" class="interruptor" id="hojaPerdida" aria-label="Está perdida"></button></div>
     <p class="nota nota-uso">Las prendas sucias, perdidas o prestadas no se usan al armar ni en Sugerime.</p>
     ${p.frente ? `<div class="fila-btn"><button type="button" id="fotoGirar">↻ Girar foto</button><button type="button" id="fotoZoom">🔍 Agrandar</button></div>` : ""}
-    <div class="fila-btn"><button class="pri" id="hojaOk">Listo</button></div>`;
+    <div class="fila-btn"><button type="button" class="peligro" id="hojaBorrar">🗑 Borrar prenda</button><button class="pri" id="hojaOk">Listo</button></div>`;
   hojaPanel.querySelector("h3").textContent = p.nombre;
+  document.getElementById("hojaBorrar").onclick = e => {
+    const b = e.currentTarget;
+    if (!b.dataset.seguro) { b.dataset.seguro = "1"; b.textContent = "¿Seguro? Tocá de nuevo"; setTimeout(() => { if (b.isConnected) { delete b.dataset.seguro; b.textContent = "🗑 Borrar prenda"; } }, 4000); return; }
+    (async () => { await (await modP).borrar(p.id); cerrarHoja(); await recargarPropias(); pintarLista(); pintarCollage(); aviso("Prenda borrada"); })();
+  };
   const bp = document.getElementById("hojaPrestada"), aq = document.getElementById("hojaAQuien");
   const pintaP = () => { bp.setAttribute("aria-pressed", String(!!p.prestada)); aq.hidden = !p.prestada; };
   aq.value = p.aQuien || "";
