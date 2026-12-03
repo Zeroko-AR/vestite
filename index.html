@@ -467,6 +467,11 @@
   .ac-it { width: 38px; height: 38px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1.5px #0003; padding: 0; }
   .ac-it.orig { background: linear-gradient(135deg, #2e8fd6 50%, #e0559a 50%); }
   .ac-it[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--pri); transform: scale(1.1); }
+  .rueda { -webkit-appearance: none; appearance: none; width: 100%; height: 26px; border-radius: 13px; margin: 2px 0 10px; border: 2px solid #fff; box-shadow: 0 0 0 1.5px #0003; background: linear-gradient(90deg, hsl(0 80% 55%), hsl(40 85% 55%), hsl(80 80% 50%), hsl(120 70% 45%), hsl(160 75% 45%), hsl(200 85% 52%), hsl(240 80% 60%), hsl(280 75% 58%), hsl(320 80% 58%), hsl(359 80% 55%)); opacity: .85; }
+  .rueda.activa { opacity: 1; box-shadow: 0 0 0 3px var(--pri); }
+  .rueda::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 3px solid var(--pri); box-shadow: 0 2px 6px #0004; }
+  .rueda::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid var(--pri); }
+  .ac-lbl { margin-bottom: 4px !important; }
   .av-tabs { margin: 10px 0; } .av-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 8px 0 4px; }
   .av-grid.em { grid-template-columns: repeat(6, 1fr); gap: 6px; }
   .av-it { aspect-ratio: 1; border: 1px solid var(--gb, #ddd); background: var(--glass, #fff); border-radius: 50%; display: grid; place-items: center; color: var(--pri); padding: 12px; font-size: 26px; }
@@ -936,6 +941,8 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
     <p class="nota">Automático sigue al iPhone: si está en modo oscuro, Vestite se pone grafito y dorado.</p>
   </div>
   <div class="pcard"><h3>Color de la app</h3><div class="acentos" id="acentos"></div>
+    <p class="nota ac-lbl">🎨 O elegí cualquier color: deslizá por la rueda</p>
+    <input type="range" id="acRueda" class="rueda" min="0" max="359" step="1" aria-label="Color a elección">
     <p class="nota">Elegí el color principal: el fondo y los botones se adaptan solos, en claro y en oscuro. "Original" vuelve al estilo Costa de tu perfil.</p></div>
   <div class="pcard"><h3>Mis estilos</h3><div class="chips" id="estilos"></div></div>
   <div class="pcard"><h3>Colores que más uso</h3><div class="puntos" id="coloresFav"></div></div>
@@ -994,6 +1001,12 @@ function pintarAcentos() {
     c.querySelectorAll(".ac-it").forEach(b => b.onclick = () => { if (b.dataset.h === "") localStorage.removeItem("placard-acento"); else localStorage.setItem("placard-acento", b.dataset.h); aplicarAcento(); });
   }
   c.querySelectorAll(".ac-it").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.h === "" ? null : +b.dataset.h) === act)));
+  const r = document.getElementById("acRueda");
+  if (r) {
+    if (act != null && +r.value !== act && document.activeElement !== r) r.value = act;
+    r.classList.toggle("activa", act != null);
+    if (!r.dataset.listo) { r.dataset.listo = "1"; r.oninput = () => { localStorage.setItem("placard-acento", r.value); aplicarAcento(); }; }
+  }
 }
 oscuroMQ.addEventListener?.("change", aplicarTema);
 document.querySelectorAll("#tema button").forEach(b => b.onclick = () => { localStorage.setItem("placard-tema", b.dataset.tema); aplicarTema(); });
