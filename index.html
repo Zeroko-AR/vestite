@@ -458,6 +458,15 @@
   .pcard h3 { font-size: 13px; color: var(--pri); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 10px; }
   .pcard .perfil { margin: 12px 0 6px; } .pcard .nota { margin: 0 0 8px; }
   .yo { display: flex; align-items: center; gap: 12px; }
+  .avatar, .pf-cab .av { overflow: hidden; position: relative; } .avatar img, .pf-cab .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .avatar svg, .pf-cab .av svg { width: 62%; height: 62%; } .av-emoji { font-size: 30px; line-height: 1; } .pf-cab .av .av-emoji { font-size: 26px; }
+  .avatar.con-av, .pf-cab .av.con-av { color: var(--onac, #fff); }
+  #avatar { cursor: pointer; overflow: visible; } #avatar::after { content: "✎"; position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; background: var(--glass, #fff); color: var(--pri); border: 1px solid var(--gb, #ddd); font-size: 12px; display: grid; place-items: center; }
+  #avatar > img, #avatar > svg, #avatar > .av-emoji { border-radius: 50%; }
+  .av-tabs { margin: 10px 0; } .av-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 8px 0 4px; }
+  .av-grid.em { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .av-it { aspect-ratio: 1; border: 1px solid var(--gb, #ddd); background: var(--glass, #fff); border-radius: 50%; display: grid; place-items: center; color: var(--pri); padding: 12px; font-size: 26px; }
+  .av-grid.em .av-it { padding: 0; font-size: 24px; } .av-it svg { width: 100%; height: 100%; } .av-foto { display: block; text-align: center; }
   .avatar { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--sec); color: #fff; font-weight: 700; font-size: 24px; display: grid; place-items: center; }
   #nombreUsuario { flex: 1; min-width: 0; font-size: 16px; padding: 10px; border: 1px solid #ccd; border-radius: 10px; }
   .chips { display: flex; flex-wrap: wrap; gap: 7px; }
@@ -1818,7 +1827,61 @@ document.getElementById("guardarMedidas").onclick = () => {
 };
 // Nombre, estilos y colores preferidos (se guardan al tocar)
 const nombreIn = document.getElementById("nombreUsuario");
-const pintarAvatar = () => document.getElementById("avatar").textContent = (nombreIn.value.trim()[0] || "?").toUpperCase();
+const ICONOS_AV = {
+  percha: '<svg viewBox="0 0 64 64"><path d="M32 24v-4a6 6 0 1 0-6-6M32 24 10 42q-3 3 1 3h42q4 0 1-3z" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  remera: '<svg viewBox="0 0 64 64"><path d="M22 10l10 4 10-4 16 10-6 12-6-3v25H18V29l-6 3-6-12z" fill="currentColor"/></svg>',
+  gorra: '<svg viewBox="0 0 64 64"><path d="M10 42c0-16 10-24 24-24s20 8 20 24zM50 42h12q0 6-14 6" fill="currentColor"/></svg>',
+  zapa: '<svg viewBox="0 0 64 64"><path d="M6 40q0-8 6-8h8l6 6h14q16 2 18 12v4H6z" fill="currentColor"/></svg>',
+  vestido: '<svg viewBox="0 0 64 64"><path d="M24 6l8 8 8-8 4 8-4 14 12 30H12l12-30-4-14z" fill="currentColor"/></svg>',
+  estrella: '<svg viewBox="0 0 64 64"><path d="M32 6l8 18 20 2-15 13 5 19-18-10-18 10 5-19L4 26l20-2z" fill="currentColor"/></svg>',
+  corazon: '<svg viewBox="0 0 64 64"><path d="M32 56S6 40 6 22a13 13 0 0 1 26-4 13 13 0 0 1 26 4c0 18-26 34-26 34z" fill="currentColor"/></svg>',
+  sol: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="12" fill="currentColor"/><path d="M32 6v8M32 50v8M6 32h8M50 32h8M14 14l6 6M44 44l6 6M50 14l-6 6M20 44l-6 6" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>' };
+const EMOJIS_AV = ["😀","😎","🤩","😄","🥳","🤓","😺","🐶","🦊","🐼","🦁","🐯","🐸","🐵","🦄","🐙","🌵","🌴","🌸","🔥","⚡","🌈","⭐","🍕","🎧","⚽","🏀","🎸","🚀","👑","🧢","👟"];
+const leerAv = () => { try { return JSON.parse(localStorage.getItem("placard-avatar") || "null"); } catch (e) { return null; } };
+function htmlAvatar(n) {
+  const a = leerAv(); if (!a) return null;
+  if (a.t === "foto") return `<img src="${a.v}" alt="">`;
+  if (a.t === "emoji") return `<span class="av-emoji">${a.v}</span>`;
+  if (a.t === "icono" && ICONOS_AV[a.v]) return ICONOS_AV[a.v];
+  return null;
+}
+const pintarAvatar = () => {
+  const n = (nombreIn.value.trim()[0] || "?").toUpperCase(), h = htmlAvatar();
+  for (const id of ["avatar", "pfAv"]) { const e = document.getElementById(id); if (h) e.innerHTML = h; else e.textContent = n; e.classList.toggle("con-av", !!h); }
+};
+function hojaAvatar() {
+  hojaPanel.innerHTML = `<h3>Tu foto de perfil</h3>
+    <div class="seg av-tabs"><button type="button" data-k="foto" class="on">📷 Foto</button><button type="button" data-k="icono">🧥 Ícono</button><button type="button" data-k="emoji">😀 Emoji</button></div>
+    <div id="avCont"></div>
+    <div class="fila-btn"><button type="button" id="avQuitar">Usar mi inicial</button><button class="pri" id="avOk">Listo</button></div>`;
+  const guardarAv = v => { if (v) localStorage.setItem("placard-avatar", JSON.stringify(v)); else localStorage.removeItem("placard-avatar"); pintarAvatar(); };
+  const cont = hojaPanel.querySelector("#avCont");
+  const ver = k => {
+    hojaPanel.querySelectorAll(".av-tabs button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
+    if (k === "foto") {
+      cont.innerHTML = `<p class="sub">Elegí una foto de tu galería o sacate una. Se recorta en círculo.</p><label class="guardar elegir av-foto">📷 Elegir foto<input type="file" accept="image/*" hidden></label>`;
+      cont.querySelector("input").onchange = async e => {
+        const f = e.target.files[0]; if (!f) return;
+        try {
+          const bmp = await createImageBitmap(f, { imageOrientation: "from-image" }), l = Math.min(bmp.width, bmp.height), c = document.createElement("canvas"); c.width = c.height = 192;
+          c.getContext("2d").drawImage(bmp, (bmp.width - l) / 2, (bmp.height - l) / 2, l, l, 0, 0, 192, 192);
+          guardarAv({ t: "foto", v: c.toDataURL("image/jpeg", .85) }); cerrarHoja();
+        } catch (er) { aviso("No pude usar esa foto"); }
+      };
+    } else if (k === "icono") {
+      cont.innerHTML = `<div class="av-grid">${Object.keys(ICONOS_AV).map(n => `<button type="button" data-v="${n}" class="av-it">${ICONOS_AV[n]}</button>`).join("")}</div>`;
+      cont.querySelectorAll(".av-it").forEach(b => b.onclick = () => { guardarAv({ t: "icono", v: b.dataset.v }); cerrarHoja(); });
+    } else {
+      cont.innerHTML = `<div class="av-grid em">${EMOJIS_AV.map(e => `<button type="button" data-v="${e}" class="av-it">${e}</button>`).join("")}</div>`;
+      cont.querySelectorAll(".av-it").forEach(b => b.onclick = () => { guardarAv({ t: "emoji", v: b.dataset.v }); cerrarHoja(); });
+    }
+  };
+  hojaPanel.querySelectorAll(".av-tabs button").forEach(b => b.onclick = () => ver(b.dataset.k));
+  document.getElementById("avQuitar").onclick = () => { guardarAv(null); cerrarHoja(); };
+  document.getElementById("avOk").onclick = cerrarHoja;
+  ver("foto"); abrirHoja();
+}
+document.getElementById("avatar").onclick = hojaAvatar;
 nombreIn.value = localStorage.getItem("placard-nombre") || ""; pintarAvatar();
 nombreIn.oninput = () => { localStorage.setItem("placard-nombre", nombreIn.value.trim()); pintarAvatar(); };
 const ESTILOS = ["Urbano", "Deportivo", "Casual", "Clásico", "Elegante", "Minimalista", "Vintage", "Skater"];
@@ -3163,7 +3226,7 @@ irA = function (vista, titulo) {
   if (enSeg) {
     seg.innerHTML = segs.map(([n, v]) => `<button type="button" data-v="${v}" class="${v === vista ? "on" : ""}">${n}</button>`).join("");
     seg.querySelectorAll("button").forEach(b => b.onclick = () => { const x = segs.find(q => q[1] === b.dataset.v); irA(x[1], x[2]); });
-    if (tab === "perfil") { const n = localStorage.getItem("placard-nombre") || ""; document.getElementById("pfNom").textContent = n || "Tu perfil"; document.getElementById("pfAv").textContent = (n[0] || "?").toUpperCase(); }
+    if (tab === "perfil") { const n = localStorage.getItem("placard-nombre") || ""; document.getElementById("pfNom").textContent = n || "Tu perfil"; pintarAvatar(); }
   }
   const tit = segs && enSeg ? segs.find(x => x[1] === vista)[2] : TITULO_V[vista];
   if (tit) document.getElementById("tituloVista").textContent = tit;
