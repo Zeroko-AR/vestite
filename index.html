@@ -472,6 +472,9 @@
   .rueda::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 3px solid var(--pri); box-shadow: 0 2px 6px #0004; }
   .rueda::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid var(--pri); }
   .ac-lbl { margin-bottom: 4px !important; }
+  .est-nuevo { display: flex; gap: 8px; margin-top: 12px; } .est-nuevo input { flex: 1; min-width: 0; font-size: 16px; padding: 9px 12px; border-radius: 14px; border: 1px solid var(--gb, #ccd); background: var(--glass, #fff); }
+  .est-nuevo .guardar { padding: 9px 14px; font-size: 14px; white-space: nowrap; border-radius: 14px; }
+  .est-x { margin-left: 6px; opacity: .65; font-weight: 700; }
   .av-tabs { margin: 10px 0; } .av-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 8px 0 4px; }
   .av-grid.em { grid-template-columns: repeat(6, 1fr); gap: 6px; }
   .av-it { aspect-ratio: 1; border: 1px solid var(--gb, #ddd); background: var(--glass, #fff); border-radius: 50%; display: grid; place-items: center; color: var(--pri); padding: 12px; font-size: 26px; }
@@ -944,7 +947,8 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
     <p class="nota ac-lbl">🎨 O elegí cualquier color: deslizá por la rueda</p>
     <input type="range" id="acRueda" class="rueda" min="0" max="359" step="1" aria-label="Color a elección">
     <p class="nota">Elegí el color principal: el fondo y los botones se adaptan solos, en claro y en oscuro. "Original" vuelve al estilo Costa de tu perfil.</p></div>
-  <div class="pcard"><h3>Mis estilos</h3><div class="chips" id="estilos"></div></div>
+  <div class="pcard"><h3>Mis estilos</h3><div class="chips" id="estilos"></div>
+    <div class="est-nuevo"><input type="text" id="estiloNuevo" maxlength="20" placeholder="Agregar otro estilo…" autocomplete="off"><button type="button" class="guardar" id="estiloNuevoOk">+ Agregar</button></div></div>
   <div class="pcard"><h3>Colores que más uso</h3><div class="puntos" id="coloresFav"></div></div>
   <div class="pcard"><h3>Mis medidas</h3>
     <p class="nota">Quedan guardadas solo en este celu.</p>
@@ -1925,7 +1929,9 @@ function hojaAvatar() {
 document.getElementById("avatar").onclick = hojaAvatar;
 nombreIn.value = localStorage.getItem("placard-nombre") || ""; pintarAvatar();
 nombreIn.oninput = () => { localStorage.setItem("placard-nombre", nombreIn.value.trim()); pintarAvatar(); };
-const ESTILOS = ["Urbano", "Deportivo", "Casual", "Clásico", "Elegante", "Minimalista", "Vintage", "Skater"];
+const ESTILOS_BASE = ["Urbano", "Deportivo", "Casual", "Clásico", "Elegante", "Minimalista", "Vintage", "Skater"];
+const leerExtra = () => { try { return JSON.parse(localStorage.getItem("placard-estilos-extra") || "[]"); } catch (e) { return []; } };
+const ESTILOS = [...ESTILOS_BASE, ...leerExtra().filter(x => !ESTILOS_BASE.includes(x))];
 const COLORES_FAV = [["Negro", "#232323"], ["Blanco", "#f7f7f5"], ["Azul marino", "#1d3b6e"], ["Gris", "#9ea3a8"], ["Verde oliva", "#6b7a3a"],
   ["Rojo", "#c0392b"], ["Beige", "#d9c7a7"], ["Celeste", "#8ec5ea"], ["Marrón", "#6e4a2e"], ["Rosa", "#f2a7c3"]];
 function elegibles(contId, clave, lista, armar) {
@@ -1941,7 +1947,29 @@ function elegibles(contId, clave, lista, armar) {
     cont.appendChild(b);
   }
 }
-elegibles("estilos", "placard-estilos", ESTILOS, n => { const b = document.createElement("button"); b.textContent = n; return b; });
+function pintarEstilos() {
+  const cont = document.getElementById("estilos"), sel = new Set(JSON.parse(localStorage.getItem("placard-estilos") || "[]")); cont.innerHTML = "";
+  for (const n of ESTILOS) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.setAttribute("aria-pressed", String(sel.has(n)));
+    b.onclick = () => { sel.has(n) ? sel.delete(n) : sel.add(n); b.setAttribute("aria-pressed", String(sel.has(n))); localStorage.setItem("placard-estilos", JSON.stringify([...sel])); };
+    if (!ESTILOS_BASE.includes(n)) {
+      const x = document.createElement("span"); x.className = "est-x"; x.textContent = "×"; x.setAttribute("aria-label", "Quitar " + n);
+      x.onclick = e => { e.stopPropagation(); ESTILOS.splice(ESTILOS.indexOf(n), 1); localStorage.setItem("placard-estilos-extra", JSON.stringify(ESTILOS.filter(q => !ESTILOS_BASE.includes(q)))); sel.delete(n); localStorage.setItem("placard-estilos", JSON.stringify([...sel])); pintarEstilos(); };
+      b.appendChild(x);
+    }
+    cont.appendChild(b);
+  }
+}
+pintarEstilos();
+document.getElementById("estiloNuevoOk").onclick = () => {
+  const inp = document.getElementById("estiloNuevo"), n = inp.value.trim().replace(/\s+/g, " ").slice(0, 20); if (!n) return;
+  const ya = ESTILOS.find(q => q.toLowerCase() === n.toLowerCase());
+  const nom = ya || n.charAt(0).toUpperCase() + n.slice(1);
+  if (!ya) { ESTILOS.push(nom); localStorage.setItem("placard-estilos-extra", JSON.stringify(ESTILOS.filter(q => !ESTILOS_BASE.includes(q)))); }
+  const sel = new Set(JSON.parse(localStorage.getItem("placard-estilos") || "[]")); sel.add(nom); localStorage.setItem("placard-estilos", JSON.stringify([...sel]));
+  inp.value = ""; pintarEstilos(); aviso(ya ? "Ese estilo ya existía: lo marqué" : "Estilo agregado");
+};
+document.getElementById("estiloNuevo").onkeydown = e => { if (e.key === "Enter") document.getElementById("estiloNuevoOk").click(); };
 elegibles("coloresFav", "placard-colores", COLORES_FAV, ([n, hex]) => {
   const b = document.createElement("button"); b.style.background = hex; b.title = n; b.setAttribute("aria-label", n); return b; });
 aplicarPerfil();
