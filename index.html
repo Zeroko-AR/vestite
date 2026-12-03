@@ -711,6 +711,8 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
   #listaPrendas .tarjeta small { display: none; }
   #listaPrendas .tarjeta .x { display: none; }
   .tarjeta .confirmar { border-radius: 22px; }
+  .aviso-sucias { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 9px 12px; border-radius: 14px; background: #bfe3ff; color: #16324a; font-size: 13px; font-weight: 600; }
+  .aviso-sucias[hidden] { display: none; } .aviso-sucias span { flex: 1; } .aviso-sucias button { border: 0; border-radius: 10px; padding: 6px 12px; background: #16324a; color: #fff; font-weight: 700; }
   .tarjeta.sucia .cuadro img { opacity: .55; } .tarjeta.perdida .cuadro img { opacity: .35; filter: grayscale(1); }
   .etiqueta-prestada.et-sucia { background: #bfe3ff; color: #16324a; } .etiqueta-prestada.et-perdida { background: #e3d3ff; color: #3a1f5c; }
   .buscador { display: flex; align-items: center; gap: 8px; padding: 9px 14px; margin: 2px 0 10px; border-radius: 18px; background: var(--glass); border: 1px solid var(--gb); }
@@ -2114,11 +2116,23 @@ async function editarFoto(p, modo) {
   pintarLista(); pintarCollage(); aviso(modo === "girar" ? "Foto girada" : "Foto agrandada");
 }
 const coincideBusqueda = p => { const q = (document.getElementById("buscarPrenda")?.value || "").trim().toLowerCase(); if (!q) return true; const txt = ((p.nombre || "") + " " + (p.tipo || "") + " " + nombreDeColor(p.color)).toLowerCase(); return q.split(/\s+/).every(w => txt.includes(w)); };
+const DIAS_SUCIA = 7;
+function pintarAvisoSucias() {
+  let b = document.getElementById("avisoSucias");
+  if (!b) { b = document.createElement("div"); b.id = "avisoSucias"; b.className = "aviso-sucias"; document.getElementById("filtroZona").before(b); }
+  const lim = Date.now() - DIAS_SUCIA * 864e5;
+  const v = PROPIAS.filter(p => p.sucia && p.suciaDesde && p.suciaDesde < lim);
+  b.hidden = !v.length;
+  if (!v.length) return;
+  b.innerHTML = `<span>🧺 ${v.length === 1 ? "1 prenda lleva" : v.length + " prendas llevan"} más de ${DIAS_SUCIA} días sucia${v.length === 1 ? "" : "s"}. ¿Las lavás?</span><button type="button">Ver</button>`;
+  b.querySelector("button").onclick = () => { const t = document.querySelector(`#listaPrendas [data-id="${v[0].id}"]`); if (t) t.scrollIntoView({ behavior: "smooth", block: "center" }); };
+}
 async function pintarLista() {
   await recargarPropias();
   const cont = document.getElementById("listaPrendas"), fz = document.getElementById("filtroZona"), fc = document.getElementById("filtroColor");
   const hay = PROPIAS.length > 0;
   fz.hidden = !hay; fc.parentElement.hidden = !hay;
+  pintarAvisoSucias();
   if (!hay) { cont.innerHTML = `<p class="vacio">Todavía no cargaste prendas. Tocá + arriba a la derecha.</p>`; return; }
   // Zonas
   fz.innerHTML = "";
