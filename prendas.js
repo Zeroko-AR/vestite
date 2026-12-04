@@ -97,7 +97,7 @@ export const leerAjuste = clave => tx("readonly", s => s.get(clave), "ajustes");
 export const guardarAjuste = (clave, valor) => tx("readwrite", s => s.put(valor, clave), "ajustes");
 
 // ---------- Imágenes ----------
-export async function cargarImagen(file, maximo = 1024) {
+export async function cargarImagen(file, maximo = 800) {
   let bmp;
   try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
   catch (e) { // algunos formatos pegados (HEIC/TIFF) solo los decodifica <img>
@@ -163,29 +163,83 @@ export function borrarFondo(origen, tolerancia = 30) {
   return res;
 }
 
-export const aBlob = canvas => new Promise(ok => canvas.toBlob(ok, "image/png"));
+// Las fotos se guardan en WebP (mucho más liviano que PNG, conserva la transparencia). Si el celu no lo soporta, queda PNG.
+export const aBlob = canvas => new Promise(ok => canvas.toBlob(ok, "image/webp", 0.85));
+// La silueta ("forma") son colores lisos: ahí PNG pesa poco y no se ensucia.
+export const aBlobPng = canvas => new Promise(ok => canvas.toBlob(ok, "image/png"));
+
+// Recomprime una imagen guardada: la achica a "maximo" px y la pasa a WebP. Devuelve null si no mejora.
+export async function aligerarBlob(blob, maximo = 800) {
+  if (!blob) return null;
+  let c;
+  try { c = await cargarImagen(blob, maximo); } catch (e) { return null; }
+  const nuevo = await aBlob(c);
+  c.width = c.height = 0;
+  return nuevo && nuevo.size > 0 && nuevo.size < blob.size ? nuevo : null;
+}
+
+// Botón "Aligerar mis fotos": reemplaza cada foto solo si la nueva se pudo hacer y pesa menos.
+export async function aligerar(progreso = () => {}) {
+  const todas = await listar(), ahorro = { b: 0, n: 0 };
+  let i = 0;
+  for (const p of todas) {
+    progreso(++i, todas.length);
+    let cambio = false;
+    for (const k of ["frente", "espalda"]) {
+      const n = await aligerarBlob(p[k]);
+      if (n) { ahorro.b += p[k].size - n.size; p[k] = n; cambio = true; }
+    }
+    if (cambio) { await guardar(p); ahorro.n++; }
+  }
+  for (const o of JSON.parse(localStorage.getItem("placard-outfits") || "[]")) {
+    const b = await leerAjuste("ia-" + o.id).catch(() => null), n = await aligerarBlob(b, 1024);
+    if (n) { ahorro.b += b.size - n.size; await guardarAjuste("ia-" + o.id, n); }
+  }
+  return ahorro;
+}
 
 // ---------- Copia de seguridad ----------
 const aBase64 = blob => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
 const deBase64 = async url => (await fetch(url)).blob();
 const CLAVES_LS = ["placard-medidas", "placard-estado", "placard-indice", "placard-outfits", "placard-perfil", "placard-nombre", "placard-estilos", "placard-colores", "placard-usos", "placard-valija", "placard-tema", "placard-iaFondo", "placard-guia-subir", "placard-fondoIA", "placard-cajon", "placard-accLook", "placard-deseosPlacard"];
 
+// Formato nuevo (.placard): una cabecera de texto y después las fotos tal cual, sin pasarlas a base64 (~25% menos).
+const MAGIA = "PLACARD3\n";
 export async function exportar() {
+  const fotos = [], ref = b => { if (!b) return null; fotos.push(b); return fotos.length - 1; };
   const prendas = [];
-  for (const p of await listar()) prendas.push({ ...p, frente: p.frente ? await aBase64(p.frente) : null, espalda: p.espalda ? await aBase64(p.espalda) : null , forma: p.forma ? await aBase64(p.forma) : null });
+  for (const p of await listar()) prendas.push({ ...p, frente: ref(p.frente), espalda: ref(p.espalda), forma: ref(p.forma) });
   const miFoto = await leerAjuste("miFoto");
   const ls = Object.fromEntries(CLAVES_LS.map(k => [k, localStorage.getItem(k)]));
-  // Imágenes tuyas con cada look hechas con IA (se guardan como "ia-<id del outfit>")
   const ia = {};
   for (const o of JSON.parse(localStorage.getItem("placard-outfits") || "[]")) {
     const b = await leerAjuste("ia-" + o.id).catch(() => null);
-    if (b) ia[o.id] = await aBase64(b);
+    if (b) ia[o.id] = ref(b);
   }
-  const datos = { app: "placard", version: 2, fecha: new Date().toISOString(), prendas, miFoto: miFoto ? await aBase64(miFoto) : null, ia, ls };
-  return new Blob([JSON.stringify(datos)], { type: "application/json" });
+  const cab = { app: "placard", version: 3, fecha: new Date().toISOString(), prendas, miFoto: ref(miFoto), ia, ls, fotos: fotos.map(b => ({ n: b.size, t: b.type })) };
+  const bytes = new TextEncoder().encode(JSON.stringify(cab));
+  const largo = new Uint8Array(4); new DataView(largo.buffer).setUint32(0, bytes.length);
+  return new Blob([MAGIA, largo, bytes, ...fotos], { type: "application/octet-stream" });
 }
 
 export async function importar(file) {
+  const inicio = await file.slice(0, MAGIA.length).text();
+  if (inicio !== MAGIA) return importarViejo(file);
+  const largo = new DataView(await file.slice(MAGIA.length, MAGIA.length + 4).arrayBuffer()).getUint32(0);
+  let pos = MAGIA.length + 4;
+  const cab = JSON.parse(await file.slice(pos, pos + largo).text()); pos += largo;
+  if (cab.app !== "placard") throw new Error("ese archivo no es una copia de Placard");
+  const offs = []; for (const f of cab.fotos) { offs.push(pos); pos += f.n; }
+  const foto = i => i == null ? null : file.slice(offs[i], offs[i] + cab.fotos[i].n, cab.fotos[i].t);
+  for (const p of cab.prendas) await guardar({ ...p, frente: foto(p.frente), espalda: foto(p.espalda), forma: foto(p.forma) });
+  if (cab.miFoto != null) await guardarAjuste("miFoto", foto(cab.miFoto));
+  for (const [id, i] of Object.entries(cab.ia || {})) await guardarAjuste("ia-" + id, foto(i));
+  for (const [k, v] of Object.entries(cab.ls || {})) if (v != null) localStorage.setItem(k, v);
+  return cab.prendas.length;
+}
+
+// Copias viejas (.json con fotos en base64): se siguen pudiendo recuperar.
+async function importarViejo(file) {
   const datos = JSON.parse(await file.text());
   if (datos.app !== "placard") throw new Error("ese archivo no es una copia de Placard");
   for (const p of datos.prendas) await guardar({ ...p, frente: p.frente ? await deBase64(p.frente) : null, espalda: p.espalda ? await deBase64(p.espalda) : null , forma: p.forma ? await deBase64(p.forma) : null });
