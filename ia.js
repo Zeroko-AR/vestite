@@ -249,7 +249,7 @@ Mantené exactamente los mismos colores, tela, estampados, logos y detalles. Fon
 }
 
 // Descripción en inglés de cada prenda (FLUX/Qwen entienden mejor inglés)
-const EN = { gorra: "baseball cap", gorro: "beanie", sombrero: "hat", vincha: "headband", remera: "t-shirt", musculosa: "tank top", top: "crop top", blusa: "blouse",
+const EN = { gorra: "baseball cap", gorro: "beanie", pasamontanas: "balaclava", cuellito: "neck gaiter", sombrero: "hat", vincha: "headband", remera: "t-shirt", musculosa: "tank top", top: "crop top", blusa: "blouse",
   camisa: "button-up shirt", chomba: "polo shirt", body: "bodysuit", vestido: "dress", buzo: "sweatshirt", sweater: "sweater", cardigan: "cardigan", campera: "jacket",
   camperon: "puffer coat", tapado: "long coat", piloto: "raincoat / trench coat", saco: "blazer / suit jacket", montgomery: "duffle coat", short: "shorts", bermuda: "bermuda shorts", pollera: "skirt", malla: "swim trunks", bikini: "bikini", jean: "jeans",
   pantalon: "trousers", jogging: "sweatpants", calzas: "leggings", zapatillas: "sneakers", ojotas: "flip-flops", sandalias: "sandals", pantuflas: "slippers", borcegos: "combat boots",
