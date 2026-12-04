@@ -2240,7 +2240,7 @@ function hojaTemporada(p) {
   hojaPanel.innerHTML = `<h3></h3><p class="sub">¿Para cuándo es? Así aparece cuando elegís esa temporada en el placard.</p>
     <div class="chips" id="hojaTemp"><button type="button" data-t="verano">☀️ Verano</button><button type="button" data-t="invierno">❄️ Invierno</button><button type="button" data-t="todo">🔁 Todo el año</button></div>
     <p class="sub">¿Qué tipo de ropa es?</p>
-    <div class="chips" id="hojaUso"><button type="button" data-u="diario">👕 Diario</button><button type="button" data-u="deporte">⚽ Deporte</button><button type="button" data-u="nieve">🎿 Nieve y térmica</button></div>
+    <div class="chips" id="hojaUso"><button type="button" data-u="diario">👕 Diario</button><button type="button" data-u="deporte">⚽ Deporte</button><button type="button" data-u="nieve">🎿 Nieve y térmica</button><button type="button" data-u="casa">🏠 Casa</button></div>
     <div class="prestada-fila" id="filaExcl"><span id="txtExcl">🔒 Solo con ropa de este tipo</span><button type="button" class="interruptor" id="hojaExcl" aria-label="Solo con ropa de este tipo"></button></div>
     <p class="nota nota-uso" id="notaExcl"></p>
     <div class="prestada-fila"><span>🤝 Está prestada</span><button type="button" class="interruptor" id="hojaPrestada" aria-label="Está prestada"></button></div>
@@ -2279,7 +2279,7 @@ function hojaTemporada(p) {
     hojaPanel.querySelectorAll("#hojaUso button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.u === u)));
     document.getElementById("filaExcl").hidden = u === "diario"; be.setAttribute("aria-pressed", String(ex));
     document.getElementById("notaExcl").hidden = u === "diario";
-    document.getElementById("notaExcl").textContent = u === "deporte" ? "Prendelo para cosas como botines: así solo se combina con otra ropa de Deporte." : "Prendelo para cosas como botas de nieve o campera de esquí: así solo se combina con otra ropa de Nieve.";
+    document.getElementById("notaExcl").textContent = u === "casa" ? "Prendelo para cosas como el pijama o las pantuflas: así solo se combina con otra ropa de Casa." : u === "deporte" ? "Prendelo para cosas como botines: así solo se combina con otra ropa de Deporte." : "Prendelo para cosas como botas de nieve o campera de esquí: así solo se combina con otra ropa de Nieve.";
   };
   hojaPanel.querySelectorAll("#hojaUso button").forEach(b => b.onclick = async () => { p.uso = b.dataset.u; if (p.uso === "diario") p.exclusiva = false; pintaU(); await (await modP).guardar(p); });
   be.onclick = async () => { p.exclusiva = !esExclusiva(p); pintaU(); await (await modP).guardar(p); };
@@ -3182,7 +3182,8 @@ function chocan(a, b) {
 const colorDe = p => p && !p.nada && p.color ? p.color : null;
 // Ropa especial: Deporte o Nieve. Si una prenda es "exclusiva" (botines, botas de nieve…), todo lo demás tiene que ser del mismo tipo.
 const AUTO_USO = [[/botin|canillera|tapones/i, "deporte", true], [/camiseta de f[uú]tbol|short deportivo|calza deportiva/i, "deporte", false],
-  [/esqu[ií]|ski\b|snowboard|antiparra|botas? de nieve/i, "nieve", true], [/t[eé]rmic|primera piel/i, "nieve", false]];
+  [/esqu[ií]|ski\b|snowboard|antiparra|botas? de nieve/i, "nieve", true], [/t[eé]rmic|primera piel/i, "nieve", false],
+  [/pijama|pantufla|bata\b|ropa de casa|para estar en casa/i, "casa", false]];
 const autoUso = p => AUTO_USO.find(([re]) => re.test(p?.nombre || ""));
 const usoDe = p => p?.uso || autoUso(p)?.[1] || "diario";
 const esExclusiva = p => usoDe(p) !== "diario" && (p?.exclusiva ?? (p?.uso ? false : !!autoUso(p)?.[2]));
@@ -3192,9 +3193,9 @@ function revisarDeporte() {
   const b = document.getElementById("deporte"); if (!b) return;
   const x = choqueUso(Object.values(seleccion()).filter(p => p && p.id));
   b.hidden = !x; if (!x) return;
-  const dep = usoDe(x) === "deporte";
-  b.textContent = dep ? "⚽ Va con ropa de deporte" : "🎿 Va con ropa de nieve";
-  b.onclick = () => aviso(`${x.nombre} va solo con ropa de ${dep ? "Deporte" : "Nieve"}. Elegí prendas de ese tipo (en Mis prendas, tocá la prenda).`);
+  const u = usoDe(x), nom = u === "deporte" ? "Deporte" : u === "casa" ? "Casa" : "Nieve";
+  b.textContent = (u === "deporte" ? "⚽ Va con ropa de deporte" : u === "casa" ? "🏠 Va con ropa de casa" : "🎿 Va con ropa de nieve");
+  b.onclick = () => aviso(`${x.nombre} va solo con ropa de ${nom}. Elegí prendas de ese tipo (en Mis prendas, tocá la prenda).`);
 }
 function revisarColores() {
   const b = document.getElementById("choque"); if (!b) return;
