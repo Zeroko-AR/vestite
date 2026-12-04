@@ -5,6 +5,8 @@ export const TIPOS = [
   ["gorra", "Gorra", "cabeza", null, "a"],
   ["gorro", "Gorro", "cabeza", null, "a"],
   ["sombrero", "Sombrero", "cabeza", null, "a"],
+  ["pasamontanas", "Pasamontañas", "cabeza", null, "a"],
+  ["cuellito", "Cuellito", "cabeza", null, "a"],
   ["vincha", "Vincha", "cabeza", null, "m"],
   ["remera", "Remera", "torso", "remeras", "a"],
   ["musculosa", "Musculosa", "torso", "remeras", "a"],
