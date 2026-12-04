@@ -926,8 +926,10 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
   <p>Guardá un archivo con todas tus prendas, tu foto, tus medidas y tus outfits. Sirve si cambiás de celu o si el iPhone borra los datos de la app.</p>
   <button class="guardar" id="exportar">Guardar copia</button>
   <p class="nota">En el iPhone, elegí "Guardar en Archivos" (por ejemplo en iCloud Drive).</p>
-  <label class="guardar elegir sec-claro">Recuperar desde una copia<input type="file" accept="application/json,.json" id="importar" hidden></label>
+  <label class="guardar elegir sec-claro">Recuperar desde una copia<input type="file" id="importar" hidden></label>
   <p class="nota">Recuperar agrega las prendas de la copia a las que ya tenés.</p>
+  <button class="guardar sec-claro" id="aligerar">Aligerar mis fotos</button>
+  <p class="nota">Achica las fotos que ya guardaste para que la app y la copia pesen mucho menos. Primero te pide guardar una copia por las dudas; no se pierde ninguna foto.</p>
   <p class="aviso" id="avisoCopia"></p>
 </section>
 <section id="varias" class="vista" hidden><div id="variasLista"></div></section>
@@ -1743,13 +1745,28 @@ document.getElementById("exportar").onclick = async () => {
   const aviso = document.getElementById("avisoCopia"); aviso.textContent = "Armando la copia…";
   try {
     const blob = await (await modP).exportar();
-    const nombre = `placard-copia-${new Date().toISOString().slice(0, 10)}.json`;
-    const file = new File([blob], nombre, { type: "application/json" });
+    const nombre = `placard-copia-${new Date().toISOString().slice(0, 10)}.placard`;
+    const file = new File([blob], nombre, { type: "application/octet-stream" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
     else { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = nombre; a.click(); }
     aviso.textContent = `Copia lista (${(blob.size / 1e6).toFixed(1)} MB).`;
     localStorage.setItem("placard-ultimaCopia", String(Date.now()));
   } catch (e) { aviso.textContent = e.name === "AbortError" ? "" : "No se pudo: " + e.message; }
+};
+document.getElementById("aligerar").onclick = async () => {
+  const aviso = document.getElementById("avisoCopia"), btn = document.getElementById("aligerar");
+  btn.disabled = true;
+  try {
+    aviso.textContent = "Primero guardá la copia de seguridad (por las dudas)…";
+    document.getElementById("exportar").click();
+    await new Promise(ok => { const t = setInterval(() => { if (/^Copia lista|^No se pudo/.test(aviso.textContent) || aviso.textContent === "") { clearInterval(t); ok(); } }, 400); });
+    if (!/^Copia lista/.test(aviso.textContent)) { aviso.textContent = "Cancelado: no se tocó ninguna foto."; return; }
+    const r = await (await modP).aligerar((i, n) => aviso.textContent = `Aligerando fotos… ${i} de ${n}`);
+    URLS.clear(); URLS_SM.clear();
+    aviso.textContent = `Listo: ${r.n} prendas aligeradas, ahorraste ${(r.b / 1e6).toFixed(1)} MB. Recargando…`;
+    setTimeout(() => location.reload(), 2000);
+  } catch (e) { aviso.textContent = "No se pudo: " + e.message; }
+  finally { btn.disabled = false; }
 };
 // Aviso de mudanza: solo en el link viejo (/Placard/)
 (() => {
@@ -2102,7 +2119,7 @@ async function recargarPropias() {
     const c = await m.cargarImagen(p.frente, 800), malo = DIB.sinRecortar(c);
     if (!p.color || malo) Object.assign(p, DIB.analizarFoto(malo ? DIB.centro(c) : c));
     if (malo) { p.forma = null; p.sinForma = true; p.estampa = null; }
-    else { p.forma = await m.aBlob(DIB.formaPlana(c)); p.sinForma = false; }
+    else { p.forma = await m.aBlobPng(DIB.formaPlana(c)); p.sinForma = false; }
     p.formaV = FORMA_V;
     await m.guardar(p);
   }
@@ -2338,7 +2355,7 @@ async function prendaDesdeImagen(file) {
   const yaRec = transparencia(c) > 0.03, res = yaRec ? c : (await recortarConIA(c)) || m.borrarFondo(c, 30), rec = transparencia(res) > 0.03;
   const info = D.analizarFoto(rec ? res : D.centro(c));
   return { frente: await m.aBlob(res), espalda: null, color: info.color, estampa: rec ? info.estampa : null, usaEstampa: true,
-    forma: rec ? await m.aBlob(D.formaPlana(res)) : null, formaV: FORMA_V, sinForma: !rec, recortada: rec };
+    forma: rec ? await m.aBlobPng(D.formaPlana(res)) : null, formaV: FORMA_V, sinForma: !rec, recortada: rec };
 }
 async function chipsTipo(cont, elegido, onElegir) {
   const { TIPOS, tipoInfo } = await modP, per = perfil() === "mujer" ? "m" : "h";
@@ -2589,7 +2606,7 @@ document.getElementById("guardarPrenda").onclick = async () => {
     nombre: document.getElementById("nombrePrenda").value.trim() || m.tipoInfo(nueva.tipo)[1],
     frente: nueva.frente ? await m.aBlob(nueva.frente) : null, espalda: nueva.espalda ? await m.aBlob(nueva.espalda) : null,
     color: colorIn.value, estampa: nueva.estampa || null, usaEstampa: estIn.checked, desc: nueva.desc || null,
-    forma: nueva.forma ? await m.aBlob(nueva.forma) : null, formaV: FORMA_V, sinForma: !nueva.forma && !!nueva.frente,
+    forma: nueva.forma ? await m.aBlobPng(nueva.forma) : null, formaV: FORMA_V, sinForma: !nueva.forma && !!nueva.frente,
     recortada: !!nueva.frente && transparencia(nueva.frente) > 0.03,
   };
   await m.guardar(p);
