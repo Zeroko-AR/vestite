@@ -21,6 +21,8 @@ export const TIPOS = [
   ["camperon", "Camperón", "torso", "abrigos", "a"],
   ["tapado", "Tapado", "torso", "abrigos", "m"],
   ["piloto", "Piloto", "torso", "abrigos", "a"],
+  ["saco", "Saco", "torso", "abrigos", "a"],
+  ["montgomery", "Montgomery", "torso", "abrigos", "a"],
   ["short", "Short", "piernas", "verano", "a"],
   ["bermuda", "Bermuda", "piernas", "verano", "h"],
   ["pollera", "Pollera", "piernas", "verano", "m"],

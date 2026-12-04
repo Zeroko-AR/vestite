@@ -42,7 +42,7 @@ const FORMA_DE = {
   camisa: c => FORMAS.camisa(...c), musculosa: c => FORMAS.musculosa(...c), body: c => FORMAS.body(...c), vestido: c => FORMAS.vestido(...c),
   buzo: c => FORMAS.mangaLarga(c[0], c[1], false), sweater: c => FORMAS.mangaLarga(c[0], c[1], false),
   cardigan: c => FORMAS.mangaLarga(c[0], c[1], true), campera: c => FORMAS.mangaLarga(c[0], c[1], true),
-  camperon: c => FORMAS.mangaLarga(c[0], c[1], true), tapado: c => FORMAS.tapado(...c), piloto: c => FORMAS.tapado(...c),
+  camperon: c => FORMAS.mangaLarga(c[0], c[1], true), tapado: c => FORMAS.tapado(...c), piloto: c => FORMAS.tapado(...c), saco: c => FORMAS.mangaLarga(c[0], c[1], true), montgomery: c => FORMAS.tapado(...c),
   jean: c => FORMAS.pantalonLargo(c[0], c[1], false), pantalon: c => FORMAS.pantalonLargo(c[0], c[1], false),
   jogging: c => FORMAS.pantalonLargo(c[0], c[1], false), calzas: c => FORMAS.pantalonLargo(c[0], c[1], true),
   short: c => FORMAS.corto(c[0], 70), bermuda: c => FORMAS.corto(c[0], 95), malla: c => FORMAS.corto(c[0], 60),
