@@ -959,7 +959,7 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
 <section id="valija" class="vista" hidden>
   <div id="valCab"></div>
   <div class="pcard valija-form"><label>🗓 Días <input type="number" id="valDias" min="1" max="21" value="4" inputmode="numeric"></label>
-    <div class="chips" id="valTemp"><button type="button" data-t="verano">☀️ Verano</button><button type="button" data-t="invierno">❄️ Invierno</button></div>
+    <div class="chips" id="valTemp"><button type="button" data-t="verano">☀️ Verano</button><button type="button" data-t="invierno">❄️ Invierno</button><button type="button" data-t="todo">🗓 Todo el año</button></div>
     <div class="chips" id="valLava"><button type="button" data-l="1">🧺 Puedo lavar ropa</button><button type="button" data-l="0">🚫 No puedo lavar</button></div>
     <button class="pri" id="valArmar">Armar valija</button>
     <button class="sec" id="valManual" type="button">✋ Elegir yo las prendas</button></div>
@@ -3100,7 +3100,7 @@ const guardarValija = () => {
 // al rearmar se conserva el nombre, lo escrito a mano y las cantidades de la valija actual
 const conservarValija = () => ({ id: valija?.id, nombre: valija?.nombre || "Mi valija", extras: valija?.extras || [], cant: valija?.cant || {} });
 function armarValija(dias, temp, lava = true) {
-  const ok = p => !p.noDisponible && !esExclusiva(p) && (temporadaDe(p) === "todo" || temporadaDe(p) === temp);
+  const ok = p => !p.noDisponible && !esExclusiva(p) && (temp === "todo" || temporadaDe(p) === "todo" || temporadaDe(p) === temp);
   const fav = new Set(outfits.filter(o => o.fav).flatMap(o => Object.values(o.prendas)));
   const orden = (a, b) => (fav.has(b.id) - fav.has(a.id)) || (vecesUsada(b.id) - vecesUsada(a.id));
   const de = z => PROPIAS.filter(p => p.slot === z && ok(p) && p.tipo !== "vestido").sort(orden);
@@ -3207,14 +3207,14 @@ function pintarValijaExtras(ex) {
   VAL_SUG.filter(t => !ya.has(t)).forEach(t => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => agregar(t); document.getElementById("valSug").appendChild(b); });
 }
 // Valija a mano: todas las prendas agrupadas por tipo; tocás las que llevás y después las tildás al guardarlas
-const VAL_GRUPOS = [["abrigos", "🧥 Abrigos"], ["cabeza", "🧢 Cabeza"], ["torso", "👕 Arriba"], ["piernas", "👖 Abajo"], ["calzado", "👟 Calzado"], ["accesorio", "👜 Accesorios"]];
-const valGrupoDe = p => esAbrigo(p) ? "abrigos" : p.slot;
+const VAL_GRUPOS = [["abrigos", "🧥 Abrigos"], ["cabeza", "🧢 Cabeza"], ["torso", "👕 Arriba"], ["piernas", "👖 Abajo"], ["calzado", "👟 Calzado"], ["accesorio", "👜 Accesorios"], ["otras", "📦 Otras"]];
+const valGrupoDe = p => esAbrigo(p) ? "abrigos" : ["cabeza", "torso", "piernas", "calzado", "accesorio"].includes(p.slot) ? p.slot : "otras";
 function pintarValijaManual(r, prendas) {
   const sel = new Set(valija.prendas), n = prendas.length;
-  const todas = PROPIAS.filter(p => !p.deseo && !p.noDisponible && !p.perdida);
-  const fuera = p => temporadaDe(p) !== "todo" && temporadaDe(p) !== (valTemp || valija.temp);
+  const todas = PROPIAS.filter(p => !p.deseo);
+  const tv = valTemp || valija.temp, fuera = p => tv !== "todo" && temporadaDe(p) !== "todo" && temporadaDe(p) !== tv;
   const dias = valija.dias, hint = `Para ${dias} ${dias === 1 ? "día" : "días"} (${valija.lava === false ? "sin lavar" : "podés lavar"})`;
-  r.innerHTML = `<div class="pcard"><h3>Elegí qué llevás · ${n} ${n === 1 ? "prenda" : "prendas"}</h3><p class="nota">${hint}. Tocá cada prenda que querés llevar. Las más tenues no son de esta temporada.</p><div id="valElegir"></div></div>
+  r.innerHTML = `<div class="pcard"><h3>Elegí qué llevás · ${n} ${n === 1 ? "prenda" : "prendas"}</h3><p class="nota">${hint}. Tocá cada prenda que querés llevar. ${valTemp === "todo" ? "Se muestran todas tus prendas." : "Se muestran todas; las tenues no son de esta temporada."}</p><div id="valElegir"></div></div>
     <div class="pcard" id="valLlevarCard" ${n ? "" : "hidden"}><h3>Qué llevar · ${prendas.filter(p => valija.listo[p.id]).length} de ${n} en la valija</h3><div id="valLista"></div></div>`;
   const cont = document.getElementById("valElegir");
   for (const [g, tit] of VAL_GRUPOS) {
@@ -3226,7 +3226,7 @@ function pintarValijaManual(r, prendas) {
     for (const p of ps) {
       const b = document.createElement("button"); b.type = "button"; b.className = "val-pick" + (fuera(p) ? " fuera" : "");
       b.setAttribute("aria-pressed", String(sel.has(p.id)));
-      b.innerHTML = `<img alt=""><span></span>`; b.querySelector("img").src = urlDe(p); b.querySelector("span").textContent = p.nombre;
+      b.innerHTML = `<img alt=""><span></span>`; b.querySelector("img").src = urlDe(p); b.querySelector("span").textContent = p.nombre + (p.prestada ? " 🤝" : p.sucia ? " 🧺" : p.perdida ? " ❓" : "");
       b.onclick = () => {
         const i = valija.prendas.indexOf(p.id);
         if (i >= 0) { valija.prendas.splice(i, 1); delete valija.listo[p.id]; } else valija.prendas.push(p.id);
@@ -3251,7 +3251,7 @@ document.getElementById("valManual").onclick = () => {
   valija = { ...conservarValija(), dias: d, temp: valTemp || temporada(), lava: valLava !== false, prendas: antes ? antes.prendas : [], looks: [], listo: antes ? antes.listo : {}, manual: true };
   guardarValija(); pintarValija();
 };
-document.querySelectorAll("#valTemp button").forEach(b => b.onclick = () => { valTemp = b.dataset.t; pintarValija(); });
+document.querySelectorAll("#valTemp button").forEach(b => b.onclick = () => { valTemp = b.dataset.t; if (valija?.manual) { valija.temp = valTemp; guardarValija(); } pintarValija(); });
 document.querySelectorAll("#valLava button").forEach(b => b.onclick = () => { valLava = b.dataset.l === "1"; pintarValija(); });
 document.getElementById("valArmar").onclick = () => {
   const d = Math.max(1, Math.min(21, +document.getElementById("valDias").value || 1));
