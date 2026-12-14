@@ -111,6 +111,25 @@
   .valija-form input { width: 70px; padding: 8px; border: 1.5px solid #c8d3ea; border-radius: 10px; font: inherit; text-align: center; }
   .valija-form .pri { border: 0; border-radius: 18px; padding: 11px; background: var(--pri); color: #fff; font: inherit; font-weight: 700; }
   .valija-form .sec { border: 1.5px solid var(--pri); border-radius: 18px; padding: 10px; background: transparent; color: var(--pri); font: inherit; font-weight: 700; }
+  .val-volver { border: 0; background: transparent; color: var(--pri); font: inherit; font-weight: 700; padding: 6px 0; }
+  .step-v { display: flex; gap: 4px; margin: 2px 0 10px; } .step-v i { flex: 1; height: 5px; border-radius: 3px; background: #dde4f3; } .step-v i.on { background: var(--pri); }
+  .val-h { margin: 6px 0 8px; font-size: 17px; }
+  .val-btn { display: block; width: 100%; border: 0; border-radius: 18px; padding: 12px; margin: 10px 0; background: var(--pri); color: #fff; font: inherit; font-weight: 700; }
+  .val-btn:disabled { opacity: .45; } .val-btn.sec2 { background: transparent; color: var(--pri); border: 1.5px solid var(--pri); }
+  .val-sug { border: 1.5px dashed var(--pri); background: transparent; color: var(--pri); border-radius: 14px; padding: 8px 12px; font: inherit; font-weight: 700; margin: 8px 0; }
+  .val-sq { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+  .val-cuadro { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; border: 2.5px solid transparent; border-radius: 14px; background: var(--f2); font: inherit; font-size: 11px; color: inherit; }
+  .val-cuadro img { width: 100%; height: 72px; object-fit: contain; } .val-cuadro span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .val-cuadro[aria-pressed="true"] { border-color: var(--pri); } .val-cuadro[aria-pressed="true"]::after { content: "✔"; position: absolute; top: 2px; right: 6px; color: var(--pri); font-weight: 800; } .val-cuadro.fuera { opacity: .55; }
+  .vc { position: relative; background: #fff; border: 1.5px solid #dde4f3; border-radius: 16px; padding: 12px; margin: 10px 0; box-shadow: 0 2px 6px #1c2a4a14; }
+  .vc small { display: block; color: #5a6786; font-size: 12px; margin-top: 3px; }
+  .vc .dots { position: absolute; right: 6px; top: 4px; border: 0; background: transparent; font-size: 24px; padding: 4px 10px; color: #5a6786; }
+  .mini-v { display: flex; gap: 4px; margin-top: 8px; } .mini-v span { background: var(--f2); border-radius: 8px; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; } .mini-v img { width: 32px; height: 32px; object-fit: contain; }
+  .menu-v { position: absolute; right: 10px; top: 38px; z-index: 5; background: #fff; border-radius: 12px; box-shadow: 0 4px 16px #1c2a4a40; padding: 4px 0; display: flex; flex-direction: column; }
+  .menu-v button { border: 0; background: transparent; text-align: left; padding: 10px 16px; font: inherit; font-size: 14px; color: #1c2a4a; } .menu-v .del { color: #d03a3a; font-weight: 700; }
+  .val-tit { margin: 2px 0 8px; } .val-tit b { font-size: 18px; } .val-tit small { display: block; color: #5a6786; }
+  .tabs-v { display: flex; border-bottom: 2px solid #e3e9f6; margin-bottom: 8px; } .tabs-v button { flex: 1; border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600; padding: 9px 0; color: #8a96b0; } .tabs-v .on { color: var(--pri); border-bottom: 2px solid var(--pri); margin-bottom: -2px; }
+  .val-nav { display: flex; gap: 8px; } .val-nav .val-btn { flex: 1; }
   .val-nombre { width: 100%; padding: 9px 12px; border: 1.5px solid #c8d3ea; border-radius: 12px; font: inherit; font-weight: 700; box-sizing: border-box; }
   .val-resumen { margin: 6px 0 0; font-size: 13px; color: #5a6786; }
   .val-cant { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #eef1f8; }
@@ -956,16 +975,7 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
   <div class="grilla" id="deseosLista"></div>
 </section>
 <section id="cajon" class="vista" hidden><div id="cajonCont"></div></section>
-<section id="valija" class="vista" hidden>
-  <div id="valCab"></div>
-  <div class="pcard valija-form"><label>🗓 Días <input type="number" id="valDias" min="1" max="21" value="4" inputmode="numeric"></label>
-    <div class="chips" id="valTemp"><button type="button" data-t="verano">☀️ Verano</button><button type="button" data-t="invierno">❄️ Invierno</button><button type="button" data-t="todo">🗓 Todo el año</button></div>
-    <div class="chips" id="valLava"><button type="button" data-l="1">🧺 Puedo lavar ropa</button><button type="button" data-l="0">🚫 No puedo lavar</button></div>
-    <button class="pri" id="valArmar">Armar valija</button>
-    <button class="sec" id="valManual" type="button">✋ Elegir yo las prendas</button></div>
-  <div id="valResultado"></div>
-  <div id="valExtras"></div>
-</section>
+<section id="valija" class="vista" hidden><div id="valRoot"></div></section>
 <section id="prestadas" class="vista" hidden><div id="prestCont"></div></section>
 <section id="calendario" class="vista" hidden>
   <div id="calGrilla"></div>
@@ -1851,15 +1861,13 @@ const AYUDAS = {
     ["🛒✓", "Cuando la compres", "Tocá <b>✓ La compré</b> y pasa sola a Mis prendas."]
   ]},
   valija: { titulo: "Cómo armar la valija", pasos: [
-    ["☰ ➜ 🧳", "Andá a Valija", "Abajo a la derecha tocá <b>Más</b> y después <b>Valija</b>."],
-    ["🗓️", "Poné los días", "Tocá el número de <b>Días</b> y escribí cuántos días dura el viaje."],
-    ["☀️❄️", "Elegí la temporada", "Tocá <b>Verano</b> o <b>Invierno</b> según a dónde vas."],
-    ["🧳", "Dos formas de armarla", "<b>Armar valija</b>: Vestite elige pocas prendas que combinan entre sí. <b>✋ Elegir yo las prendas</b>: la armás vos a mano."],
-    ["✋✔️", "Elegí a mano", "Tocá cada prenda que querés llevar (se marca con ✔). Están separadas por tipo. Arriba ves cuántas llevás."],
-    ["✔️", "Tildá lo que guardás", "En <b>Qué llevar</b>, tocá cada prenda cuando la metés en la valija. Así no te olvidás nada."],
-    ["👕📅", "Un look por día", "Si usaste <b>Armar valija</b>, abajo tenés qué ponerte cada día del viaje."],
-    ["📝", "Ponele nombre", "Arriba escribí el nombre (por ejemplo <b>Viaje Mendoza</b>). Queda guardada y la encontrás de nuevo arriba, con sus días y prendas."],
-    ["🩲🎒", "Sumá todo lo demás", "Abajo cargá cuántos calzones y medias llevás, y con <b>Agregar</b> escribí lo que no es una prenda: bolso, computadora, libros…"]
+    ["☰ ➜ 🧳", "Andá a Valijas", "Abajo a la derecha tocá <b>Más</b> y después <b>Valija</b>. Ahí están todas tus valijas guardadas."],
+    ["➕", "Agregar valija", "Tocá <b>＋ Agregar valija</b>. Te guía en 4 pasos."],
+    ["📝", "Paso 1: nombre", "Escribí el nombre (por ejemplo <b>Viaje Mendoza</b>), los días y la temporada."],
+    ["👕", "Paso 2: prendas", "Filtrá por Torso, Piernas, Pies, Cabeza, Bolsos o Abrigos y tocá cada prenda que llevás (queda con ✔). <b>✨ Sugerime</b> elige por vos."],
+    ["🩲🎒", "Paso 3: extras", "Cargá cuántos calzones y medias llevás, y escribí lo demás: compu, libros, bolso…"],
+    ["💾", "Paso 4: guardar", "Revisá y tocá <b>Guardar valija</b>. Aparece en la lista."],
+    ["🏠", "Al volver", "Entrá a la valija, pestaña <b>Al volver</b>, y tachá cada cosa cuando la tenés. El menú <b>⋮</b> de la lista sirve para editar, duplicar o eliminar."]
   ]},
   calendario: { titulo: "Cómo anotar lo que te pusiste", pasos: [
     ["♥", "Guardá el look", "Armá el look en el inicio y tocá <b>Guardar look</b> (o guardalo desde la IA con <b>♥ Guardar look</b>)."],
@@ -2777,7 +2785,7 @@ irA = function (vista, titulo) {
   irAOriginal(vista, titulo);
   if (vista === "perfilVista" || vista === "misOutfits") recargarPropias().then(pintarOutfitsPerfil);
   if (vista === "calendario") recargarPropias().then(pintarCalendario);
-  if (vista === "valija") recargarPropias().then(pintarValija);
+  if (vista === "valija") { vv.modo = "lista"; vv.menu = null; recargarPropias().then(pintarValija); }
   if (vista === "deseos") recargarPropias().then(pintarDeseos);
   if (vista === "estadisticas") recargarPropias().then(pintarEstadisticas);
   if (vista === "cajon") pintarCajon();
@@ -3087,207 +3095,164 @@ async function nuevoDeseo2(file) {
   zona.addEventListener("beforeinput", e => { if (e.inputType !== "insertFromPaste") e.preventDefault(); });
 }
 
-// ---------- Valija: pocos outfits para todo el viaje (se lava ropa) y lista para tildar ----------
-let valija = JSON.parse(localStorage.getItem("placard-valija") || "null");
-let valTemp = null, valLava = null;
+// ---------- Valijas: lista de guardadas + asistente de 4 pasos (nombre · prendas · extras · guardar) ----------
 let valijas = JSON.parse(localStorage.getItem("placard-valijas") || "null");
-if (!valijas) valijas = valija ? [{ id: Date.now(), nombre: "Mi valija", extras: [], cant: {}, ...valija }] : [];
-valija = valijas.find(v => v.id === +localStorage.getItem("placard-valija-act")) || valijas[valijas.length - 1] || null;
-const guardarValija = () => {
-  if (valija) { valija.id ||= Date.now(); const i = valijas.findIndex(v => v.id === valija.id); if (i >= 0) valijas[i] = valija; else valijas.push(valija); localStorage.setItem("placard-valija-act", valija.id); }
-  localStorage.setItem("placard-valijas", JSON.stringify(valijas)); localStorage.setItem("placard-valija", JSON.stringify(valija));
-};
-// al rearmar se conserva el nombre, lo escrito a mano y las cantidades de la valija actual
-const conservarValija = () => ({ id: valija?.id, nombre: valija?.nombre || "Mi valija", extras: valija?.extras || [], cant: valija?.cant || {} });
-function armarValija(dias, temp, lava = true) {
+if (!valijas) { const v = JSON.parse(localStorage.getItem("placard-valija") || "null"); valijas = v ? [{ id: Date.now(), nombre: "Mi valija", extras: [], cant: {}, ...v }] : []; }
+const guardarValijas = () => localStorage.setItem("placard-valijas", JSON.stringify(valijas));
+const VAL_CANT = [["calzones", "🩲 Calzones / calzoncillos", d => d + 1], ["medias", "🧦 Medias (pares)", d => d + 1], ["pijamas", "😴 Pijamas", d => 1], ["bano", "🩱 Trajes de baño", d => 0], ["interior", "👚 Remeras interiores", d => 0]];
+const VAL_SUG = ["💻 Computadora", "🔌 Cargador", "📚 Libros", "🎒 Bolso", "🧴 Neceser", "🪪 Documentos", "🕶️ Lentes", "💊 Medicamentos"];
+const VAL_FILTROS = [["todo", "Todo"], ["torso", "Torso"], ["piernas", "Piernas"], ["calzado", "Pies"], ["cabeza", "Cabeza"], ["accesorio", "Bolsos y accesorios"], ["abrigos", "Abrigos"], ["otras", "Otras"]];
+const valGrupoDe = p => esAbrigo(p) ? "abrigos" : ["cabeza", "torso", "piernas", "calzado", "accesorio"].includes(p.slot) ? p.slot : "otras";
+const valEsc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const valFecha = t => new Date(t).toLocaleDateString("es-AR", { day: "numeric", month: "numeric" });
+let vv = { modo: "lista", paso: 1, d: null, id: null, tab: "prendas", filtro: "todo", menu: null, borrar: null };
+const valPorId = () => Object.fromEntries(PROPIAS.map(p => [p.id, p]));
+const valSnap = v => v.snap || v.prendas.map(id => ({ id, nombre: valPorId()[id]?.nombre || "Prenda" }));
+const valBase = () => document.getElementById("valRoot");
+
+// Sugerencia: pocas prendas que combinan, para el botón "Sugerime"
+function sugerirPrendas(dias, temp) {
   const ok = p => !p.noDisponible && !esExclusiva(p) && (temp === "todo" || temporadaDe(p) === "todo" || temporadaDe(p) === temp);
   const fav = new Set(outfits.filter(o => o.fav).flatMap(o => Object.values(o.prendas)));
   const orden = (a, b) => (fav.has(b.id) - fav.has(a.id)) || (vecesUsada(b.id) - vecesUsada(a.id));
   const de = z => PROPIAS.filter(p => p.slot === z && ok(p) && p.tipo !== "vestido").sort(orden);
-  // Si lava ropa en el viaje: 2 outfits cada 5 días (mínimo 2). Si no: un look por día, como antes.
-  const nLooks = lava ? Math.max(2, Math.ceil(dias / 5) * 2) : dias;
-  const cuantos = lava ? { torso: nLooks, piernas: Math.max(1, Math.ceil(nLooks / 2)), calzado: dias > 10 ? 2 : 1, cabeza: 1 }
-    : { torso: Math.min(dias, Math.max(2, Math.ceil(dias * 0.75))), piernas: Math.max(1, Math.ceil(dias / 2.5)), calzado: dias > 5 ? 2 : 1, cabeza: 1 };
-  const elegidas = {};
-  for (const z of ["torso", "piernas", "calzado", "cabeza"]) elegidas[z] = de(z).slice(0, cuantos[z]);
-  const looks = [];
-  for (let d = 0; d < nLooks; d++) {
-    const t = elegidas.torso[d % (elegidas.torso.length || 1)];
-    // pantalón que no choque con la remera de ese día
-    const ps = elegidas.piernas, rot = ps.map((_, k) => ps[(d + k) % ps.length]);
-    const pi = rot.find(p => !(t && p.color && t.color && chocan(p.color, t.color))) || rot[0];
-    looks.push({ torso: t?.id || null, piernas: pi?.id || null, calzado: elegidas.calzado[d % (elegidas.calzado.length || 1)]?.id || null, cabeza: d % 2 && elegidas.cabeza[0] ? elegidas.cabeza[0].id : null });
-  }
-  const ids = Object.values(elegidas).flat().map(p => p.id);
-  valija = { ...conservarValija(), dias, temp, lava, prendas: ids, looks, listo: {} }; guardarValija();
+  const n = Math.max(2, Math.ceil(dias / 5) * 2);
+  return [...de("torso").slice(0, n), ...de("piernas").slice(0, Math.max(1, Math.ceil(n / 2))), ...de("calzado").slice(0, dias > 10 ? 2 : 1), ...de("cabeza").slice(0, 1)].map(p => p.id);
 }
-function pintarValijaPrendas() {
-  valTemp ||= valija?.temp || temporada();
-  document.querySelectorAll("#valTemp button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === valTemp)));
-  if (valLava === null) valLava = valija ? valija.lava !== false : true;
-  document.querySelectorAll("#valLava button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.l === "1") === valLava)));
-  if (valija) document.getElementById("valDias").value = valija.dias;
-  const r = document.getElementById("valResultado"), porId = Object.fromEntries(PROPIAS.map(p => [p.id, p]));
-  if (!valija) { r.innerHTML = `<p class="vacio">Elegí cuántos días viajás y la temporada, y te armo qué llevar. O tocá <b>Elegir yo las prendas</b> para armarla a mano.</p>`; return; }
-  const prendas = valija.prendas.map(id => porId[id]).filter(Boolean);
-  if (valija.manual) { pintarValijaManual(r, prendas); return; }
-  if (!prendas.length) { r.innerHTML = `<p class="vacio">No tenés prendas cargadas de esa temporada.</p>`; return; }
-  const n = prendas.filter(p => valija.listo[p.id]).length;
-  r.innerHTML = `<div class="pcard"><h3>Qué llevar · ${n} de ${prendas.length} en la valija</h3><div id="valLista"></div></div>
-    ${valija.lava === false ? `<div class="pcard"><h3>Un look para cada día</h3>` : `<div class="pcard"><h3>Outfits para el viaje</h3><p class="nota">${valija.looks.length} outfits para ${valija.dias} ${valija.dias === 1 ? "día" : "días"}: 2 cada 5 días, porque lavás ropa en el viaje.</p>`}<div class="val-looks" id="valLooks"></div></div>`;
-  const lista = document.getElementById("valLista");
-  for (const p of prendas) {
-    const f = document.createElement("label"); f.className = "val-item" + (valija.listo[p.id] ? " listo" : "");
-    f.innerHTML = `<input type="checkbox" ${valija.listo[p.id] ? "checked" : ""}><img alt=""><span></span>`;
-    f.querySelector("img").src = urlDe(p); f.querySelector("span").textContent = p.nombre;
-    f.querySelector("input").onchange = e => { valija.listo[p.id] = e.target.checked; guardarValija(); pintarValija(); };
-    lista.appendChild(f);
-  }
-  const lk = document.getElementById("valLooks");
-  valija.looks.forEach((l, i) => {
-    const c = document.createElement("div"); c.className = "val-dia"; c.innerHTML = `<small>${valija.lava === false ? "Día" : "Outfit"} ${i + 1}</small>`;
-    for (const z of ["cabeza", "torso", "piernas", "calzado"]) { const p = porId[l[z]]; if (!p) continue; const im = new Image(); im.src = urlDe(p); im.alt = p.nombre; im.className = "i-" + z; c.appendChild(im); }
-    lk.appendChild(c);
-  });
-}
-const VAL_CANT = [["calzones", "🩲 Calzones / calzoncillos", d => d + 1], ["medias", "🧦 Medias (pares)", d => d + 1], ["pijamas", "😴 Pijamas", d => 1], ["bano", "🩱 Trajes de baño", d => 0], ["interior", "👚 Remeras interiores", d => 0]];
-const VAL_SUG = ["💻 Computadora", "🔌 Cargador", "📚 Libros", "🎒 Bolso", "🧴 Neceser", "🪪 Documentos", "🕶️ Lentes", "💊 Medicamentos"];
+
 function pintarValija() {
-  pintarValijaPrendas(); pintarValijaCab();
-  const ex = document.getElementById("valExtras"); ex.innerHTML = ""; if (valija) { const g = document.createElement("div"); ex.appendChild(g); pintarValijaGuardar(g); const e2 = document.createElement("div"); ex.appendChild(e2); pintarValijaExtras(e2); }
+  const r = valBase(); if (!r) return;
+  const y = document.getElementById("valija").scrollTop;
+  r.innerHTML = "";
+  if (vv.modo === "wiz") valWizard(r); else if (vv.modo === "det") valDetalle(r); else valLista(r);
+  document.getElementById("valija").scrollTop = vv.mantener ? y : 0; vv.mantener = false;
 }
-const valTotales = v => ({ prendas: v.prendas.length, otras: Object.values(v.cant || {}).reduce((a, b) => a + b, 0), extras: (v.extras || []).length });
-function pintarValijaCab() {
-  const c = document.getElementById("valCab"), t = valija && valTotales(valija);
-  c.innerHTML = `<div class="pcard"><div class="chips" id="valGuardadas">${valijas.map(v => `<button type="button" data-id="${v.id}" aria-pressed="${valija?.id === v.id}">${v.guardada ? "💾" : "🧳"} ${(v.nombre || "Valija").replace(/</g, "&lt;")}</button>`).join("")}<button type="button" id="valNueva">＋ Nueva valija</button></div>
-    ${valija ? `<input class="val-nombre" id="valNombre" placeholder="Nombre, ej. Viaje Mendoza" maxlength="40" value="${(valija.nombre || "").replace(/"/g, "&quot;")}">
-    <p class="val-resumen">${valija.dias} ${valija.dias === 1 ? "día" : "días"} · ${t.prendas} ${t.prendas === 1 ? "prenda" : "prendas"}${t.otras ? ` · ${t.otras} de ropa interior y más` : ""}${t.extras ? ` · ${t.extras} ${t.extras === 1 ? "cosa" : "cosas"} más` : ""}${valija.guardada ? " · 💾 guardada" : ""}</p>
-    <button type="button" class="val-x" id="valBorrar" style="font-size:13px;margin:6px 0 0">🗑 Borrar esta valija</button>` : ""}</div>`;
-  c.querySelectorAll("#valGuardadas [data-id]").forEach(b => b.onclick = () => { valija = valijas.find(v => v.id === +b.dataset.id); localStorage.setItem("placard-valija-act", valija.id); valTemp = valija.temp; valLava = valija.lava !== false; pintarValija(); });
-  document.getElementById("valNueva").onclick = () => {
-    const d = Math.max(1, Math.min(21, +document.getElementById("valDias").value || 1));
-    valija = { id: Date.now(), nombre: "Valija " + (valijas.length + 1), dias: d, temp: valTemp || temporada(), lava: valLava !== false, prendas: [], looks: [], listo: {}, extras: [], cant: {}, manual: true };
-    guardarValija(); pintarValija();
-  };
-  if (!valija) return;
-  document.getElementById("valNombre").oninput = e => { valija.nombre = e.target.value; guardarValija(); const g = [...document.querySelectorAll("#valGuardadas [data-id]")].find(b => +b.dataset.id === valija.id); if (g) g.textContent = "🧳 " + (valija.nombre || "Valija"); };
-  const bb = document.getElementById("valBorrar");
-  bb.onclick = () => {
-    if (!bb.dataset.ok) { bb.dataset.ok = 1; bb.textContent = "¿Seguro? Tocá de nuevo para borrarla"; return; }
-    valijas = valijas.filter(v => v.id !== valija.id); valija = valijas[valijas.length - 1] || null; guardarValija();
-    if (!valija) localStorage.removeItem("placard-valija-act"); pintarValija();
-  };
+const valRerender = () => { vv.mantener = true; pintarValija(); };
+
+function valMiniaturas(ids, max = 5) {
+  const por = valPorId(), w = document.createElement("div"); w.className = "mini-v";
+  ids.slice(0, max).forEach(id => { const p = por[id]; const s = document.createElement("span"); if (p) { const im = new Image(); im.src = urlDe(p); im.alt = ""; s.appendChild(im); } else s.textContent = "👕"; w.appendChild(s); });
+  if (ids.length > max) { const s = document.createElement("span"); s.className = "mas"; s.textContent = "+" + (ids.length - max); w.appendChild(s); }
+  return w;
 }
-const fechaValija = t => new Date(t).toLocaleDateString("es-AR", { day: "numeric", month: "numeric" });
-function pintarValijaGuardar(g) {
-  const v = valija, porId = Object.fromEntries(PROPIAS.map(p => [p.id, p]));
-  if (!v.guardada || v.editando) {
-    g.innerHTML = `<div class="pcard"><button class="pri" id="valGuardar" style="width:100%;border:0;border-radius:18px;padding:11px;background:var(--pri);color:#fff;font:inherit;font-weight:700" ${v.prendas.length ? "" : "disabled"}>💾 Guardar valija</button><p class="nota">${v.prendas.length ? "Queda registrado qué prendas llevás y, al volver, las vas tachando para no olvidarte nada." : "Elegí al menos una prenda para guardarla."}</p></div>`;
-    const b = document.getElementById("valGuardar");
-    b.onclick = () => { v.snap = v.prendas.map(id => ({ id, nombre: porId[id]?.nombre || "Prenda" })); v.guardada = Date.now(); v.editando = false; v.vuelta ||= {}; guardarValija(); window.scrollTo?.(0, 0); document.getElementById("valija").scrollTop = 0; pintarValija(); };
-    return;
+function valLista(r) {
+  r.innerHTML = valijas.length ? "" : `<p class="vacio">Todavía no armaste ninguna valija. Tocá <b>＋ Agregar valija</b> para empezar.</p>`;
+  for (const v of valijas) {
+    const c = document.createElement("div"); c.className = "vc"; const ids = valSnap(v).map(x => x.id), ex = (v.extras || []).length + Object.values(v.cant || {}).reduce((a, b) => a + b, 0);
+    c.innerHTML = `<b>🧳 ${valEsc(v.nombre || "Valija")}</b><button type="button" class="dots" aria-label="Opciones">⋮</button><small>${v.dias} ${v.dias === 1 ? "día" : "días"} · ${ids.length} ${ids.length === 1 ? "prenda" : "prendas"}${ex ? ` · ${ex} extras` : ""}${v.guardada ? " · guardada " + valFecha(v.guardada) : ""}</small>`;
+    c.appendChild(valMiniaturas(ids));
+    c.onclick = e => { if (e.target.closest(".dots, .menu-v")) return; vv = { ...vv, modo: "det", id: v.id, tab: "prendas", menu: null }; pintarValija(); };
+    c.querySelector(".dots").onclick = e => { e.stopPropagation(); vv.menu = vv.menu === v.id ? null : v.id; vv.borrar = null; valRerender(); };
+    if (vv.menu === v.id) {
+      const m = document.createElement("div"); m.className = "menu-v";
+      m.innerHTML = `<button type="button" data-a="e">✏️ Editar</button><button type="button" data-a="d">📋 Duplicar</button><button type="button" data-a="x" class="del">${vv.borrar === v.id ? "¿Seguro? Tocá de nuevo" : "🗑 Eliminar"}</button>`;
+      m.querySelector('[data-a="e"]').onclick = () => valEditar(v);
+      m.querySelector('[data-a="d"]').onclick = () => { valijas.push({ ...JSON.parse(JSON.stringify(v)), id: Date.now(), nombre: (v.nombre || "Valija") + " (copia)", listo: {}, vuelta: {} }); guardarValijas(); vv.menu = null; valRerender(); };
+      m.querySelector('[data-a="x"]').onclick = () => { if (vv.borrar !== v.id) { vv.borrar = v.id; valRerender(); return; } valijas = valijas.filter(q => q.id !== v.id); guardarValijas(); vv.menu = vv.borrar = null; valRerender(); };
+      c.appendChild(m);
+    }
+    r.appendChild(c);
   }
-  v.vuelta ||= {};
-  const items = [...v.snap.map(x => ({ k: "p" + x.id, texto: x.nombre, get: () => v.vuelta[x.id], set: c => v.vuelta[x.id] = c })), ...v.extras.map(x => ({ k: "e" + x.texto, texto: x.texto, get: () => x.vuelta, set: c => x.vuelta = c }))];
-  const faltan = items.filter(i => !i.get());
-  g.innerHTML = `<div class="pcard"><h3>✔ Guardada el ${fechaValija(v.guardada)}</h3><p class="nota">Llevás ${v.snap.length} ${v.snap.length === 1 ? "prenda" : "prendas"}${v.extras.length ? ` y ${v.extras.length} ${v.extras.length === 1 ? "cosa" : "cosas"} más` : ""}.</p><button type="button" class="sec" id="valEditar" style="width:100%;border:1.5px solid var(--pri);border-radius:18px;padding:9px;background:transparent;color:var(--pri);font:inherit;font-weight:700">✏️ Editar prendas</button></div>
-    <div class="pcard"><h3>🏠 Al volver: ¿tenés todo? · ${items.length - faltan.length} de ${items.length}</h3><p class="nota">${faltan.length ? "Tachá cada cosa cuando la tenés de vuelta." : "¡Volvió todo! 🎉"}</p><div id="valVuelta"></div>${faltan.length && faltan.length < items.length ? `<p class="nota"><b>Te faltan:</b> ${faltan.map(i => i.texto.replace(/</g, "&lt;")).join(", ")}</p>` : ""}<button type="button" class="val-x" id="valReiniciar" style="font-size:13px;margin:6px 0 0">↺ Empezar el control de nuevo</button></div>`;
-  const lv = document.getElementById("valVuelta");
-  for (const i of items) {
-    const f = document.createElement("label"); f.className = "val-item" + (i.get() ? " listo" : "");
-    f.innerHTML = `<input type="checkbox" ${i.get() ? "checked" : ""}><span></span>`; f.querySelector("span").textContent = i.texto;
-    f.querySelector("input").onchange = e => { i.set(e.target.checked); guardarValija(); const y = document.getElementById("valija").scrollTop; pintarValija(); document.getElementById("valija").scrollTop = y; };
-    lv.appendChild(f);
-  }
-  document.getElementById("valEditar").onclick = () => { v.editando = true; guardarValija(); pintarValija(); };
-  document.getElementById("valReiniciar").onclick = () => { v.vuelta = {}; v.extras.forEach(x => x.vuelta = false); guardarValija(); pintarValija(); };
+  const b = document.createElement("button"); b.type = "button"; b.className = "val-btn"; b.textContent = "＋ Agregar valija"; b.onclick = () => valNueva(); r.appendChild(b);
 }
-function pintarValijaExtras(ex) {
-  valija.extras ||= []; valija.cant ||= {};
-  ex.innerHTML = `<div class="pcard"><h3>Ropa interior y más</h3><div id="valCant"></div></div>
-    <div class="pcard"><h3>Otras cosas que llevo</h3><p class="nota">Bolso, computadora, libros, cargador… lo que no es una prenda cargada.</p><div id="valOtras"></div>
-    <div class="val-agr"><input id="valExtraTxt" placeholder="Escribí algo y tocá Agregar" maxlength="60"><button type="button" id="valExtraBtn">Agregar</button></div>
-    <div class="chips" id="valSug" style="margin-top:8px"></div></div>`;
-  const cont = document.getElementById("valCant");
-  for (const [k, tit, sug] of VAL_CANT) {
-    const n = valija.cant[k] || 0, d = sug(valija.dias), r = document.createElement("div"); r.className = "val-cant";
-    r.innerHTML = `<span>${tit}${d ? `<br><small>Sugerido: ${d}</small>` : ""}</span><span class="st"><button type="button" data-d="-1">−</button><b>${n}</b><button type="button" data-d="1">+</button></span>`;
-    r.querySelectorAll("button").forEach(b => b.onclick = () => { valija.cant[k] = Math.max(0, n + +b.dataset.d); guardarValija(); pintarValija(); });
-    cont.appendChild(r);
-  }
-  const ol = document.getElementById("valOtras");
-  valija.extras.forEach((x, i) => {
-    const f = document.createElement("label"); f.className = "val-item" + (x.listo ? " listo" : "");
-    f.innerHTML = `<input type="checkbox" ${x.listo ? "checked" : ""}><span></span><button type="button" class="val-x" aria-label="Quitar">×</button>`;
-    f.querySelector("span").textContent = x.texto;
-    f.querySelector("input").onchange = e => { x.listo = e.target.checked; guardarValija(); pintarValija(); };
-    f.querySelector("button").onclick = e => { e.preventDefault(); valija.extras.splice(i, 1); guardarValija(); pintarValija(); };
-    ol.appendChild(f);
-  });
-  const agregar = t => { t = (t || "").trim(); if (!t) return; valija.extras.push({ texto: t, listo: false }); guardarValija(); pintarValija(); };
-  document.getElementById("valExtraBtn").onclick = () => agregar(document.getElementById("valExtraTxt").value);
-  document.getElementById("valExtraTxt").onkeydown = e => { if (e.key === "Enter") agregar(e.target.value); };
-  const ya = new Set(valija.extras.map(x => x.texto));
-  VAL_SUG.filter(t => !ya.has(t)).forEach(t => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => agregar(t); document.getElementById("valSug").appendChild(b); });
+function valNueva(op = {}) {
+  const dias = op.dias || 4, temp = temporada();
+  vv = { ...vv, modo: "wiz", paso: 1, filtro: "todo", menu: null, d: { id: null, nombre: "", dias, temp, prendas: op.sugerir ? sugerirPrendas(dias, temp) : [], cant: {}, extras: [], listo: {}, vuelta: {} } };
+  pintarValija();
 }
-// Valija a mano: todas las prendas agrupadas por tipo; tocás las que llevás y después las tildás al guardarlas
-const VAL_GRUPOS = [["abrigos", "🧥 Abrigos"], ["cabeza", "🧢 Cabeza"], ["torso", "👕 Arriba"], ["piernas", "👖 Abajo"], ["calzado", "👟 Calzado"], ["accesorio", "👜 Accesorios"], ["otras", "📦 Otras"]];
-const valGrupoDe = p => esAbrigo(p) ? "abrigos" : ["cabeza", "torso", "piernas", "calzado", "accesorio"].includes(p.slot) ? p.slot : "otras";
-function pintarValijaManual(r, prendas) {
-  const sel = new Set(valija.prendas), n = prendas.length;
-  if (valija.guardada && !valija.editando) {
-    r.innerHTML = `<div class="pcard"><h3>Qué llevar · ${prendas.filter(p => valija.listo[p.id]).length} de ${n} en la valija</h3><div id="valLista"></div></div>`;
-    pintarListaValija(prendas); return;
-  }
-  const todas = PROPIAS.filter(p => !p.deseo);
-  const tv = valTemp || valija.temp, fuera = p => tv !== "todo" && temporadaDe(p) !== "todo" && temporadaDe(p) !== tv;
-  const dias = valija.dias, hint = `Para ${dias} ${dias === 1 ? "día" : "días"} (${valija.lava === false ? "sin lavar" : "podés lavar"})`;
-  r.innerHTML = `<div class="pcard"><h3>Elegí qué llevás · ${n} ${n === 1 ? "prenda" : "prendas"}</h3><p class="nota">${hint}. Tocá cada prenda que querés llevar. ${valTemp === "todo" ? "Se muestran todas tus prendas." : "Se muestran todas; las tenues no son de esta temporada."}</p><div id="valElegir"></div></div>
-    <div class="pcard" id="valLlevarCard" ${n ? "" : "hidden"}><h3>Qué llevar · ${prendas.filter(p => valija.listo[p.id]).length} de ${n} en la valija</h3><div id="valLista"></div></div>`;
-  const cont = document.getElementById("valElegir");
-  for (const [g, tit] of VAL_GRUPOS) {
-    const ps = todas.filter(p => valGrupoDe(p) === g).sort((a, b) => fuera(a) - fuera(b));
-    if (!ps.length) continue;
-    const c = ps.filter(p => sel.has(p.id)).length;
-    cont.insertAdjacentHTML("beforeend", `<div class="val-grupo">${tit}${c ? ` · ${c}` : ""}</div><div class="val-grid" data-g="${g}"></div>`);
-    const grid = cont.querySelector(`[data-g="${g}"]`);
+function valEditar(v) { vv = { ...vv, modo: "wiz", paso: 2, filtro: "todo", menu: null, d: JSON.parse(JSON.stringify(v)) }; pintarValija(); }
+
+function valWizard(r) {
+  const d = vv.d, n = d.prendas.length;
+  const cab = document.createElement("div");
+  cab.innerHTML = `<button type="button" class="val-volver" id="valSalir">‹ Valijas</button><div class="step-v">${[1, 2, 3, 4].map(i => `<i class="${i <= vv.paso ? "on" : ""}"></i>`).join("")}</div>`;
+  r.appendChild(cab); cab.querySelector("#valSalir").onclick = () => { vv.modo = "lista"; pintarValija(); };
+  const cuerpo = document.createElement("div"); r.appendChild(cuerpo);
+  if (vv.paso === 1) {
+    cuerpo.innerHTML = `<h3 class="val-h">1 · ¿Cómo se llama?</h3><input class="val-nombre" id="valNombre" placeholder="Ej. Viaje Mendoza" maxlength="40" value="${valEsc(d.nombre)}">
+      <div class="pcard valija-form" style="margin-top:12px"><label>🗓 Días <input type="number" id="valDias" min="1" max="31" value="${d.dias}" inputmode="numeric"></label>
+      <div class="chips" id="valTemp">${[["verano", "☀️ Verano"], ["invierno", "❄️ Invierno"], ["todo", "🗓 Todo el año"]].map(([k, t]) => `<button type="button" data-t="${k}" aria-pressed="${d.temp === k}">${t}</button>`).join("")}</div></div>`;
+    cuerpo.querySelector("#valNombre").oninput = e => d.nombre = e.target.value;
+    cuerpo.querySelector("#valDias").oninput = e => d.dias = Math.max(1, Math.min(31, +e.target.value || 1));
+    cuerpo.querySelectorAll("#valTemp button").forEach(b => b.onclick = () => { d.temp = b.dataset.t; valRerender(); });
+  } else if (vv.paso === 2) {
+    const sel = new Set(d.prendas), todas = PROPIAS.filter(p => !p.deseo), fuera = p => d.temp !== "todo" && temporadaDe(p) !== "todo" && temporadaDe(p) !== d.temp;
+    cuerpo.innerHTML = `<h3 class="val-h">2 · Prendas · ${n} ${n === 1 ? "elegida" : "elegidas"}</h3><div class="chips" id="valFil">${VAL_FILTROS.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${vv.filtro === k}">${t}</button>`).join("")}</div><button type="button" class="val-sug" id="valSug">✨ Sugerime prendas</button><div class="val-sq" id="valGrid"></div>`;
+    cuerpo.querySelectorAll("#valFil button").forEach(b => b.onclick = () => { vv.filtro = b.dataset.k; valRerender(); });
+    cuerpo.querySelector("#valSug").onclick = () => { d.prendas = [...new Set([...d.prendas, ...sugerirPrendas(d.dias, d.temp)])]; valRerender(); };
+    const grid = cuerpo.querySelector("#valGrid"), ps = todas.filter(p => vv.filtro === "todo" || valGrupoDe(p) === vv.filtro).sort((a, b) => fuera(a) - fuera(b));
+    if (!ps.length) grid.outerHTML = `<p class="vacio">No hay prendas en esta categoría.</p>`;
     for (const p of ps) {
-      const b = document.createElement("button"); b.type = "button"; b.className = "val-pick" + (fuera(p) ? " fuera" : "");
-      b.setAttribute("aria-pressed", String(sel.has(p.id)));
+      const b = document.createElement("button"); b.type = "button"; b.className = "val-cuadro" + (fuera(p) ? " fuera" : ""); b.setAttribute("aria-pressed", String(sel.has(p.id)));
       b.innerHTML = `<img alt=""><span></span>`; b.querySelector("img").src = urlDe(p); b.querySelector("span").textContent = p.nombre + (p.prestada ? " 🤝" : p.sucia ? " 🧺" : p.perdida ? " ❓" : "");
-      b.onclick = () => {
-        const i = valija.prendas.indexOf(p.id);
-        if (i >= 0) { valija.prendas.splice(i, 1); delete valija.listo[p.id]; } else valija.prendas.push(p.id);
-        guardarValija(); const y = document.getElementById("valija").scrollTop; pintarValija(); document.getElementById("valija").scrollTop = y;
-      };
+      b.onclick = () => { const i = d.prendas.indexOf(p.id); if (i >= 0) d.prendas.splice(i, 1); else d.prendas.push(p.id); valRerender(); };
       grid.appendChild(b);
     }
+  } else if (vv.paso === 3) {
+    cuerpo.innerHTML = `<h3 class="val-h">3 · Extras</h3><div class="pcard"><div id="valCant"></div></div><div class="pcard"><h3>Otras cosas que llevo</h3><p class="nota">Bolso, computadora, libros, cargador… lo que no es una prenda cargada.</p><div id="valOtras"></div><div class="val-agr"><input id="valExtraTxt" placeholder="Escribí algo y tocá Agregar" maxlength="60"><button type="button" id="valExtraBtn">Agregar</button></div><div class="chips" id="valSugs" style="margin-top:8px"></div></div>`;
+    for (const [k, tit, sug] of VAL_CANT) {
+      const c = d.cant[k] || 0, sg = sug(d.dias), f = document.createElement("div"); f.className = "val-cant";
+      f.innerHTML = `<span>${tit}${sg ? `<br><small>Sugerido: ${sg}</small>` : ""}</span><span class="st"><button type="button" data-d="-1">−</button><b>${c}</b><button type="button" data-d="1">+</button></span>`;
+      f.querySelectorAll("button").forEach(b => b.onclick = () => { d.cant[k] = Math.max(0, c + +b.dataset.d); valRerender(); });
+      cuerpo.querySelector("#valCant").appendChild(f);
+    }
+    d.extras.forEach((x, i) => { const f = document.createElement("div"); f.className = "val-item"; f.innerHTML = `<span></span><button type="button" class="val-x" aria-label="Quitar">×</button>`; f.querySelector("span").textContent = x.texto; f.querySelector("button").onclick = () => { d.extras.splice(i, 1); valRerender(); }; cuerpo.querySelector("#valOtras").appendChild(f); });
+    const agregar = t => { t = (t || "").trim(); if (!t) return; d.extras.push({ texto: t }); valRerender(); };
+    cuerpo.querySelector("#valExtraBtn").onclick = () => agregar(cuerpo.querySelector("#valExtraTxt").value);
+    cuerpo.querySelector("#valExtraTxt").onkeydown = e => { if (e.key === "Enter") agregar(e.target.value); };
+    const ya = new Set(d.extras.map(x => x.texto));
+    VAL_SUG.filter(t => !ya.has(t)).forEach(t => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => agregar(t); cuerpo.querySelector("#valSugs").appendChild(b); });
+  } else {
+    const ids = d.prendas, ex = Object.entries(d.cant).filter(([, v]) => v).map(([k, v]) => `${VAL_CANT.find(c => c[0] === k)[1].split(" ")[0]} ${v}`);
+    cuerpo.innerHTML = `<h3 class="val-h">4 · Revisá y guardá</h3><div class="pcard"><b>🧳 ${valEsc(d.nombre || "Sin nombre")}</b><p class="nota">${d.dias} ${d.dias === 1 ? "día" : "días"} · ${ids.length} ${ids.length === 1 ? "prenda" : "prendas"}${d.extras.length ? ` · ${d.extras.length} ${d.extras.length === 1 ? "cosa" : "cosas"} más` : ""}</p><div id="valMin"></div>${ex.length ? `<p class="nota">${ex.join(" · ")}</p>` : ""}${d.extras.length ? `<p class="nota">${d.extras.map(x => valEsc(x.texto)).join(", ")}</p>` : ""}</div><button type="button" class="val-btn" id="valGuardar" ${ids.length || d.extras.length ? "" : "disabled"}>💾 Guardar valija</button>`;
+    cuerpo.querySelector("#valMin").appendChild(valMiniaturas(ids, 12));
+    cuerpo.querySelector("#valGuardar").onclick = () => {
+      const por = valPorId(), v = { ...d, id: d.id || Date.now(), nombre: (d.nombre || "").trim() || "Mi valija", snap: d.prendas.map(id => ({ id, nombre: por[id]?.nombre || d.snap?.find(x => x.id === id)?.nombre || "Prenda" })), guardada: Date.now() };
+      v.listo = Object.fromEntries(Object.entries(v.listo || {}).filter(([k]) => d.prendas.includes(k)));
+      const i = valijas.findIndex(q => q.id === v.id); if (i >= 0) valijas[i] = v; else valijas.push(v);
+      guardarValijas(); vv = { ...vv, modo: "lista", d: null, menu: null }; pintarValija();
+    };
   }
-  if (!todas.length) cont.innerHTML = `<p class="vacio">Todavía no cargaste prendas.</p>`;
-  pintarListaValija(prendas);
+  const nav = document.createElement("div"); nav.className = "val-nav";
+  nav.innerHTML = `${vv.paso > 1 ? `<button type="button" class="val-btn sec2" id="valAtras">‹ Atrás</button>` : ""}${vv.paso < 4 ? `<button type="button" class="val-btn" id="valSig">Siguiente ›</button>` : ""}`;
+  r.appendChild(nav);
+  nav.querySelector("#valAtras")?.addEventListener("click", () => { vv.paso--; pintarValija(); });
+  nav.querySelector("#valSig")?.addEventListener("click", () => { vv.paso++; pintarValija(); });
 }
-function pintarListaValija(prendas) {
-  const lista = document.getElementById("valLista");
-  for (const p of prendas) {
-    const f = document.createElement("label"); f.className = "val-item" + (valija.listo[p.id] ? " listo" : "");
-    f.innerHTML = `<input type="checkbox" ${valija.listo[p.id] ? "checked" : ""}><img alt=""><span></span>`;
-    f.querySelector("img").src = urlDe(p); f.querySelector("span").textContent = p.nombre;
-    f.querySelector("input").onchange = e => { valija.listo[p.id] = e.target.checked; guardarValija(); const y = document.getElementById("valija").scrollTop; pintarValija(); document.getElementById("valija").scrollTop = y; };
-    lista.appendChild(f);
+
+function valDetalle(r) {
+  const v = valijas.find(q => q.id === vv.id); if (!v) { vv.modo = "lista"; return valLista(r); }
+  v.listo ||= {}; v.vuelta ||= {}; v.extras ||= []; v.cant ||= {};
+  const por = valPorId(), snap = valSnap(v);
+  const cab = document.createElement("div");
+  cab.innerHTML = `<button type="button" class="val-volver" id="valSalir">‹ Valijas</button><div class="val-tit"><b>🧳 ${valEsc(v.nombre)}</b><small>${v.dias} ${v.dias === 1 ? "día" : "días"}${v.guardada ? " · guardada " + valFecha(v.guardada) : ""}</small></div>
+    <div class="tabs-v">${[["prendas", "👕 Prendas"], ["extras", "➕ Extras"], ["vuelta", "🏠 Al volver"]].map(([k, t]) => `<button type="button" data-k="${k}" class="${vv.tab === k ? "on" : ""}">${t}</button>`).join("")}</div>`;
+  r.appendChild(cab);
+  cab.querySelector("#valSalir").onclick = () => { vv.modo = "lista"; pintarValija(); };
+  cab.querySelectorAll(".tabs-v button").forEach(b => b.onclick = () => { vv.tab = b.dataset.k; valRerender(); });
+  const c = document.createElement("div"); r.appendChild(c);
+  const guardar = () => { guardarValijas(); valRerender(); };
+  if (vv.tab === "prendas") {
+    const n = snap.filter(x => v.listo[x.id]).length;
+    c.innerHTML = `<p class="nota">En la valija: <b>${n} de ${snap.length}</b>. Tocá cada prenda cuando la metés.</p><div class="val-sq" id="valGrid"></div>`;
+    for (const x of snap) {
+      const p = por[x.id], b = document.createElement("button"); b.type = "button"; b.className = "val-cuadro"; b.setAttribute("aria-pressed", String(!!v.listo[x.id]));
+      b.innerHTML = `<img alt=""><span></span>`; if (p) b.querySelector("img").src = urlDe(p); b.querySelector("span").textContent = x.nombre;
+      b.onclick = () => { v.listo[x.id] = !v.listo[x.id]; guardar(); }; c.querySelector("#valGrid").appendChild(b);
+    }
+  } else if (vv.tab === "extras") {
+    const cants = VAL_CANT.filter(([k]) => v.cant[k]);
+    c.innerHTML = `<div class="pcard"><h3>Ropa interior y más</h3>${cants.length ? cants.map(([k, t]) => `<div class="val-cant"><span>${t}</span><b>${v.cant[k]}</b></div>`).join("") : `<p class="nota">Nada cargado.</p>`}</div><div class="pcard"><h3>Otras cosas</h3><div id="valOtras">${v.extras.length ? "" : `<p class="nota">Nada cargado.</p>`}</div></div><button type="button" class="val-btn sec2" id="valEd">✏️ Editar valija</button>`;
+    v.extras.forEach(x => { const f = document.createElement("label"); f.className = "val-item" + (x.listo ? " listo" : ""); f.innerHTML = `<input type="checkbox" ${x.listo ? "checked" : ""}><span></span>`; f.querySelector("span").textContent = x.texto; f.querySelector("input").onchange = e => { x.listo = e.target.checked; guardar(); }; c.querySelector("#valOtras").appendChild(f); });
+    c.querySelector("#valEd").onclick = () => { vv.paso = 3; vv.d = JSON.parse(JSON.stringify(v)); vv.modo = "wiz"; pintarValija(); };
+  } else {
+    const items = [...snap.map(x => ({ texto: x.nombre, get: () => v.vuelta[x.id], set: k => v.vuelta[x.id] = k })), ...v.extras.map(x => ({ texto: x.texto, get: () => x.vuelta, set: k => x.vuelta = k }))];
+    const faltan = items.filter(i => !i.get());
+    c.innerHTML = `<div class="pcard"><h3>Tenés ${items.length - faltan.length} de ${items.length}</h3><p class="nota">${!faltan.length ? "¡Volvió todo! 🎉" : "Tachá cada cosa cuando la tenés de vuelta."}</p><div id="valVuelta"></div>${faltan.length && faltan.length < items.length ? `<p class="nota"><b>Te faltan:</b> ${faltan.map(i => valEsc(i.texto)).join(", ")}</p>` : ""}<button type="button" class="val-x" id="valReset" style="font-size:13px;margin:6px 0 0">↺ Empezar el control de nuevo</button></div>`;
+    for (const i of items) { const f = document.createElement("label"); f.className = "val-item" + (i.get() ? " listo" : ""); f.innerHTML = `<input type="checkbox" ${i.get() ? "checked" : ""}><span></span>`; f.querySelector("span").textContent = i.texto; f.querySelector("input").onchange = e => { i.set(e.target.checked); guardar(); }; c.querySelector("#valVuelta").appendChild(f); }
+    c.querySelector("#valReset").onclick = () => { v.vuelta = {}; v.extras.forEach(x => x.vuelta = false); guardar(); };
   }
 }
-document.getElementById("valManual").onclick = () => {
-  const d = Math.max(1, Math.min(21, +document.getElementById("valDias").value || 1));
-  const antes = valija?.manual ? valija : null;
-  valija = { ...conservarValija(), dias: d, temp: valTemp || temporada(), lava: valLava !== false, prendas: antes ? antes.prendas : [], looks: [], listo: antes ? antes.listo : {}, manual: true };
-  guardarValija(); pintarValija();
-};
-document.querySelectorAll("#valTemp button").forEach(b => b.onclick = () => { valTemp = b.dataset.t; if (valija?.manual) { valija.temp = valTemp; guardarValija(); } pintarValija(); });
-document.querySelectorAll("#valLava button").forEach(b => b.onclick = () => { valLava = b.dataset.l === "1"; pintarValija(); });
-document.getElementById("valArmar").onclick = () => {
-  const d = Math.max(1, Math.min(21, +document.getElementById("valDias").value || 1));
-  armarValija(d, valTemp || temporada(), valLava !== false); pintarValija();
-};
 
 // ---------- Estadísticas de uso ----------
 function pintarEstadisticas() {
@@ -3695,8 +3660,7 @@ function pintarMas() {
   const T = { valija: "Valija", prestadas: "Prestadas", copia: "Copia de seguridad" };
   document.querySelectorAll("#masCont .mas-it").forEach(b => b.onclick = () => irA(b.dataset.v, T[b.dataset.v]));
   document.getElementById("atajoFinde").onclick = () => {
-    irA("valija", "Valija");
-    setTimeout(() => { document.getElementById("valDias").value = 2; if (!valTemp) valTemp = temporada(); pintarValija(); document.getElementById("valArmar").click(); }, 350);
+    irA("valija", "Valija"); recargarPropias().then(() => valNueva({ dias: 2, sugerir: true }));
   };
 }
 recargarPropias().then(pintarBadge);
