@@ -3154,14 +3154,14 @@ const VAL_CANT = [["calzones", "🩲 Calzones / calzoncillos", d => d + 1], ["me
 const VAL_SUG = ["💻 Computadora", "🔌 Cargador", "📚 Libros", "🎒 Bolso", "🧴 Neceser", "🪪 Documentos", "🕶️ Lentes", "💊 Medicamentos"];
 function pintarValija() {
   pintarValijaPrendas(); pintarValijaCab();
-  const ex = document.getElementById("valExtras"); ex.innerHTML = ""; if (valija) pintarValijaExtras(ex);
+  const ex = document.getElementById("valExtras"); ex.innerHTML = ""; if (valija) { const g = document.createElement("div"); ex.appendChild(g); pintarValijaGuardar(g); const e2 = document.createElement("div"); ex.appendChild(e2); pintarValijaExtras(e2); }
 }
 const valTotales = v => ({ prendas: v.prendas.length, otras: Object.values(v.cant || {}).reduce((a, b) => a + b, 0), extras: (v.extras || []).length });
 function pintarValijaCab() {
   const c = document.getElementById("valCab"), t = valija && valTotales(valija);
-  c.innerHTML = `<div class="pcard"><div class="chips" id="valGuardadas">${valijas.map(v => `<button type="button" data-id="${v.id}" aria-pressed="${valija?.id === v.id}">🧳 ${(v.nombre || "Valija").replace(/</g, "&lt;")}</button>`).join("")}<button type="button" id="valNueva">＋ Nueva valija</button></div>
+  c.innerHTML = `<div class="pcard"><div class="chips" id="valGuardadas">${valijas.map(v => `<button type="button" data-id="${v.id}" aria-pressed="${valija?.id === v.id}">${v.guardada ? "💾" : "🧳"} ${(v.nombre || "Valija").replace(/</g, "&lt;")}</button>`).join("")}<button type="button" id="valNueva">＋ Nueva valija</button></div>
     ${valija ? `<input class="val-nombre" id="valNombre" placeholder="Nombre, ej. Viaje Mendoza" maxlength="40" value="${(valija.nombre || "").replace(/"/g, "&quot;")}">
-    <p class="val-resumen">${valija.dias} ${valija.dias === 1 ? "día" : "días"} · ${t.prendas} ${t.prendas === 1 ? "prenda" : "prendas"}${t.otras ? ` · ${t.otras} de ropa interior y más` : ""}${t.extras ? ` · ${t.extras} ${t.extras === 1 ? "cosa" : "cosas"} más` : ""}</p>
+    <p class="val-resumen">${valija.dias} ${valija.dias === 1 ? "día" : "días"} · ${t.prendas} ${t.prendas === 1 ? "prenda" : "prendas"}${t.otras ? ` · ${t.otras} de ropa interior y más` : ""}${t.extras ? ` · ${t.extras} ${t.extras === 1 ? "cosa" : "cosas"} más` : ""}${valija.guardada ? " · 💾 guardada" : ""}</p>
     <button type="button" class="val-x" id="valBorrar" style="font-size:13px;margin:6px 0 0">🗑 Borrar esta valija</button>` : ""}</div>`;
   c.querySelectorAll("#valGuardadas [data-id]").forEach(b => b.onclick = () => { valija = valijas.find(v => v.id === +b.dataset.id); localStorage.setItem("placard-valija-act", valija.id); valTemp = valija.temp; valLava = valija.lava !== false; pintarValija(); });
   document.getElementById("valNueva").onclick = () => {
@@ -3177,6 +3177,30 @@ function pintarValijaCab() {
     valijas = valijas.filter(v => v.id !== valija.id); valija = valijas[valijas.length - 1] || null; guardarValija();
     if (!valija) localStorage.removeItem("placard-valija-act"); pintarValija();
   };
+}
+const fechaValija = t => new Date(t).toLocaleDateString("es-AR", { day: "numeric", month: "numeric" });
+function pintarValijaGuardar(g) {
+  const v = valija, porId = Object.fromEntries(PROPIAS.map(p => [p.id, p]));
+  if (!v.guardada || v.editando) {
+    g.innerHTML = `<div class="pcard"><button class="pri" id="valGuardar" style="width:100%;border:0;border-radius:18px;padding:11px;background:var(--pri);color:#fff;font:inherit;font-weight:700" ${v.prendas.length ? "" : "disabled"}>💾 Guardar valija</button><p class="nota">${v.prendas.length ? "Queda registrado qué prendas llevás y, al volver, las vas tachando para no olvidarte nada." : "Elegí al menos una prenda para guardarla."}</p></div>`;
+    const b = document.getElementById("valGuardar");
+    b.onclick = () => { v.snap = v.prendas.map(id => ({ id, nombre: porId[id]?.nombre || "Prenda" })); v.guardada = Date.now(); v.editando = false; v.vuelta ||= {}; guardarValija(); window.scrollTo?.(0, 0); document.getElementById("valija").scrollTop = 0; pintarValija(); };
+    return;
+  }
+  v.vuelta ||= {};
+  const items = [...v.snap.map(x => ({ k: "p" + x.id, texto: x.nombre, get: () => v.vuelta[x.id], set: c => v.vuelta[x.id] = c })), ...v.extras.map(x => ({ k: "e" + x.texto, texto: x.texto, get: () => x.vuelta, set: c => x.vuelta = c }))];
+  const faltan = items.filter(i => !i.get());
+  g.innerHTML = `<div class="pcard"><h3>✔ Guardada el ${fechaValija(v.guardada)}</h3><p class="nota">Llevás ${v.snap.length} ${v.snap.length === 1 ? "prenda" : "prendas"}${v.extras.length ? ` y ${v.extras.length} ${v.extras.length === 1 ? "cosa" : "cosas"} más` : ""}.</p><button type="button" class="sec" id="valEditar" style="width:100%;border:1.5px solid var(--pri);border-radius:18px;padding:9px;background:transparent;color:var(--pri);font:inherit;font-weight:700">✏️ Editar prendas</button></div>
+    <div class="pcard"><h3>🏠 Al volver: ¿tenés todo? · ${items.length - faltan.length} de ${items.length}</h3><p class="nota">${faltan.length ? "Tachá cada cosa cuando la tenés de vuelta." : "¡Volvió todo! 🎉"}</p><div id="valVuelta"></div>${faltan.length && faltan.length < items.length ? `<p class="nota"><b>Te faltan:</b> ${faltan.map(i => i.texto.replace(/</g, "&lt;")).join(", ")}</p>` : ""}<button type="button" class="val-x" id="valReiniciar" style="font-size:13px;margin:6px 0 0">↺ Empezar el control de nuevo</button></div>`;
+  const lv = document.getElementById("valVuelta");
+  for (const i of items) {
+    const f = document.createElement("label"); f.className = "val-item" + (i.get() ? " listo" : "");
+    f.innerHTML = `<input type="checkbox" ${i.get() ? "checked" : ""}><span></span>`; f.querySelector("span").textContent = i.texto;
+    f.querySelector("input").onchange = e => { i.set(e.target.checked); guardarValija(); const y = document.getElementById("valija").scrollTop; pintarValija(); document.getElementById("valija").scrollTop = y; };
+    lv.appendChild(f);
+  }
+  document.getElementById("valEditar").onclick = () => { v.editando = true; guardarValija(); pintarValija(); };
+  document.getElementById("valReiniciar").onclick = () => { v.vuelta = {}; v.extras.forEach(x => x.vuelta = false); guardarValija(); pintarValija(); };
 }
 function pintarValijaExtras(ex) {
   valija.extras ||= []; valija.cant ||= {};
@@ -3211,6 +3235,10 @@ const VAL_GRUPOS = [["abrigos", "🧥 Abrigos"], ["cabeza", "🧢 Cabeza"], ["to
 const valGrupoDe = p => esAbrigo(p) ? "abrigos" : ["cabeza", "torso", "piernas", "calzado", "accesorio"].includes(p.slot) ? p.slot : "otras";
 function pintarValijaManual(r, prendas) {
   const sel = new Set(valija.prendas), n = prendas.length;
+  if (valija.guardada && !valija.editando) {
+    r.innerHTML = `<div class="pcard"><h3>Qué llevar · ${prendas.filter(p => valija.listo[p.id]).length} de ${n} en la valija</h3><div id="valLista"></div></div>`;
+    pintarListaValija(prendas); return;
+  }
   const todas = PROPIAS.filter(p => !p.deseo);
   const tv = valTemp || valija.temp, fuera = p => tv !== "todo" && temporadaDe(p) !== "todo" && temporadaDe(p) !== tv;
   const dias = valija.dias, hint = `Para ${dias} ${dias === 1 ? "día" : "días"} (${valija.lava === false ? "sin lavar" : "podés lavar"})`;
@@ -3236,6 +3264,9 @@ function pintarValijaManual(r, prendas) {
     }
   }
   if (!todas.length) cont.innerHTML = `<p class="vacio">Todavía no cargaste prendas.</p>`;
+  pintarListaValija(prendas);
+}
+function pintarListaValija(prendas) {
   const lista = document.getElementById("valLista");
   for (const p of prendas) {
     const f = document.createElement("label"); f.className = "val-item" + (valija.listo[p.id] ? " listo" : "");
